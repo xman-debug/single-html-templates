@@ -1,5 +1,7 @@
 # single-html-templates
 
+> Fifteen standalone single-file HTML apps and templates — trackers, planners, sequencers, and more. No build step, just open in a browser. AI-assisted development.
+
 日常の記録・管理・表示に使える、単一HTMLテンプレート15点の詰め合わせです。
 
 各フォルダの `index.html` をブラウザで開くだけで使えます。ビルド不要、外部ライブラリ・外部通信なしの単一HTMLです。入力内容や進行状況は、ブラウザの localStorage に保存されるものがあります（サーバーには送信されません）。

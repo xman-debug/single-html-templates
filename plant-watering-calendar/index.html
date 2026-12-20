@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>植物の水やりカレンダー</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:480px;padding:0 18px calc(28px + env(safe-area-inset-bottom));font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;min-width:44px;border:0;border-radius:12px}button{cursor:pointer;background:transparent;font-weight:bold;touch-action:manipulation}button:active{transform:translateY(2px)}button:disabled{opacity:.45}input,select,textarea{display:block;font-size:16px;width:100%;min-width:0;padding:8px}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:.05em}h2{font-size:17px}small,label,#status{font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{width:100%}#status{text-align:center;margin:8px auto}svg{vertical-align:middle}
+html{background:#e8f0ed;color:#24483f}body{padding:28px 21px}h1{font-size:clamp(20px,5.4vw,25px)}header{margin-bottom:18px}#week{display:flex;justify-content:space-between;padding:8px;border-radius:22px;box-shadow:inset 4px 4px 9px #c9d6d2,inset -4px -4px 9px white}
+.day{text-align:center;padding:7px 0;width:13%;border-radius:16px}.day:first-child{background:#276950;color:#fff}.day b{display:block;font-size:18px}.day i{display:block;margin:auto;width:6px;height:6px;border-radius:50%}
+.neu,button,input{background:#e8f0ed;border:0;border-radius:16px;box-shadow:6px 6px 13px #becdc8,-5px -5px 12px #fff}
+article{padding:16px;margin:23px 0}article .row{gap:12px}svg{width:64px;flex:none}article div div{flex:1}article b{display:inline-block;padding:7px 12px;border-radius:24px;white-space:nowrap}button{color:#195945;padding:0 12px;font-size:14px}input{display:inline-block;width:63px;text-align:center;box-shadow:inset 3px 3px 7px #c3d1cb,inset -3px -3px 7px white;margin:0 5px}button:active{box-shadow:inset 3px 3px 6px #bbcfc9,inset -3px -3px 6px white}article .row+.row{margin-top:10px}#month{font-weight:bold;margin-top:7px}small{font-weight:400}
+@media(max-width:370px){article{padding:12px}svg{width:40px}article .row{gap:4px}button{padding:0 6px}input{margin:0;width:50px}}
+</style></head><body><main>
+<header><h1>植物の水やりカレンダー</h1><div id="month"></div></header>
+<div id="week"></div><div id="pots"></div>
+<template><article class="neu"><div class="row"><svg viewBox="0 0 80 82" aria-hidden="true"><ellipse cx="40" cy="75" rx="27" ry="5" fill="#bdcdc5"/><path d="M40 52Q37 25 45 10M40 48L23 29M40 46L58 25" fill="none" stroke="#497959" stroke-width="3"/><g fill="#417d5d"><path d="M40 36Q31 10 56 3Q62 29 40 36"/><path d="M31 39Q6 42 7 15Q34 15 31 39"/><path d="M46 40Q50 14 74 19Q70 42 46 40"/></g><path d="M18 47H62L56 73Q40 79 24 73Z" fill="currentColor"/><path d="M17 49H63" stroke="#fff" opacity=".37" stroke-width="6"/></svg><div><h2>鉢名</h2><small></small></div><b></b></div>
+<div class="row"><label>周期<input type="number" inputmode="numeric" min="1" max="365" required>日</label><button type="button">水やり完了</button></div></article></template>
+<p id="status" role="status"></p><script>
+const $=s=>document.querySelector(s)
+/* WebParts storage */
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+let store,data
+function init(key,seed,validate=Array.isArray){
+ store=createStore(key+":1",seed,{delay:null,validate,onError:()=>$("#status").textContent="端末に保存できません。画面内のみで利用中"})
+ data=store.get()
+}
+function save(){store.set(data);if(store.flush())$("#status").textContent="この端末に保存しました"}
+const today=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
+const date=n=>new Date(n*86400000)
+const md=n=>(date(n).getUTCMonth()+1)+"月"+date(n).getUTCDate()+"日"
+let day=today()
+init("mizuyari",[["バジル",2,day-2],["ポトス",5,day-3],["ガジュマル",7,day-2]])
+function render(){
+ day=today()
+ $("#month").textContent=md(day)+"　・　今日からの予定"
+ $("#week").replaceChildren();
+ for(let j=0;j<7;j++){
+ const d=date(day+j),el=document.createElement("div"),b=document.createElement("b"),i=document.createElement("i")
+ el.className="day";el.textContent="日月火水木金土"[d.getUTCDay()];b.textContent=d.getUTCDate()
+ if(data.some(([,period,last])=>Math.max(day,last+period)===day+j))i.style.background=j?"#388367":"#e5ec99"
+ el.append(b,i);$("#week").append(el)
+ }
+ data.forEach((pot,j)=>{
+ const [name,period,last]=pot,left=last+period-day
+ const old=$("#pots").children[j],a=old||$("template").content.firstElementChild.cloneNode(true),q=s=>a.querySelector(s)
+ q("svg").style.color=["#d9875e","#e1b057","#7099a7"][j]
+ q("g").setAttribute("fill",["#659445","#318267","#376349"][j])
+ q("h2").textContent=name;q("small").textContent="次回 "+md(last+period)
+ q("b").textContent=left<0?-left+"日超過":left?"あと"+left+"日":"今日 0日"
+ q("b").style.background=left<=0?"#13634e":left<=2?"#92c9ba":"#cce2db"
+ q("b").style.color=left<=0?"white":""
+ const field=q("input");field.value=period
+ field.onchange=()=>{if(!field.validity.valid){field.value=period;$("#status").textContent="周期は1〜365日の整数です";return}pot[1]=+field.value;save();render()}
+ q("button").onclick=()=>{pot[2]=today();save();render()}
+ q("button").disabled=false;q("button").textContent="水やり完了";if(last===day){q("button").textContent="本日完了 ✓";q("button").disabled=true}
+ if(!old)$("#pots").append(a)
+ })
+}
+document.addEventListener("visibilitychange",()=>{if(day!==today())render()})
+setInterval(()=>{if(day!==today())render()},30000)
+render()
+</script></main></body></html>

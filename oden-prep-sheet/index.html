@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>おでん屋の仕込み表</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.04em}
+button,input,select{font:inherit;color:inherit;min-width:44px;min-height:46px;margin:0;touch-action:manipulation}
+button{cursor:pointer;background:none;border:none;padding:0 8px;font-weight:bold}
+button:active{transform:translateY(2px)}button:disabled{opacity:.42}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small,#status{font-size:13px}#status{text-align:center;margin-top:18px}
+svg{display:block;max-width:100%}
+@media(max-width:370px){main{padding-inline:12px}h1{font-size:22px}}
+
+body{background:#503029;color:#3d281f}
+main{background:#fff3d9;min-height:100dvh}
+header{background:#932e21;color:#fff3d9;margin:-22px -20px 0;padding:20px 20px 22px;border-bottom:6px double #fff3d9}
+header small{letter-spacing:.18em}
+h1,h2,header{font-family:"Hiragino Mincho ProN",serif}
+section{border-bottom:3px double;padding:12px 0;background:#fff3d9;position:sticky;top:0;z-index:1}
+section b{font-size:26px;color:#992e1c}
+section div{display:flex;flex-direction:column}
+article{padding:11px 0 14px;border-bottom:1px dashed #987456}
+h2{font-size:19px}
+strong{color:#912816}
+.pair{display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:18px}
+.pair>div+div{color:#932e21}
+.pair .row{gap:0}
+button{border:1px solid;border-radius:6px;width:46px;font-size:21px}
+.add{background:#473429;color:#fff6e5}
+.pair>div+div .add{background:#992e20}
+b{font-size:21px}
+aside{padding:12px 0;font-size:14px}
+@media(max-width:370px){header{margin-inline:-12px;padding-inline:12px}.pair{gap:10px}}
+</style></head><body><main><header class="row"><div><small>路地裏おでん　千鳥</small><h1>おでん屋の仕込み表</h1></div>
+<svg width="52" height="76" viewBox="0 0 52 76" aria-hidden="true"><g stroke="#fff2d8" stroke-width="3" fill="none" transform="rotate(17 26 38)"><path d="M26 1V75M26 6L8 24H44Z"/><circle cx="26" cy="38" r="11"/><rect x="11" y="53" width="30" height="12" rx="2"/></g></svg></header>
+<section class="row" aria-live="polite"><div>売上合計<b id="money"></b></div><div>販売<b id="sold"></b></div><div>残り<b id="left"></b></div></section><article data-price="150"><div class="row"><h2>大根 <small>150円</small></h2><strong id="r0"></strong></div><div class="pair"><div><small>仕込み</small><div class="row"><button type="button" class="key" id="p0m" aria-label="大根仕込みを減らす">−</button><b id="p0"></b><button type="button" class="add" id="p0a" aria-label="大根仕込みを増やす">＋</button></div></div><div><small>販売</small><div class="row"><button type="button" class="key" id="s0m" aria-label="大根販売を減らす">−</button><b id="s0"></b><button type="button" class="add" id="s0a" aria-label="大根販売を増やす">＋</button></div></div></div></article><article data-price="120"><div class="row"><h2>玉子 <small>120円</small></h2><strong id="r1"></strong></div><div class="pair"><div><small>仕込み</small><div class="row"><button type="button" class="key" id="p1m" aria-label="玉子仕込みを減らす">−</button><b id="p1"></b><button type="button" class="add" id="p1a" aria-label="玉子仕込みを増やす">＋</button></div></div><div><small>販売</small><div class="row"><button type="button" class="key" id="s1m" aria-label="玉子販売を減らす">−</button><b id="s1"></b><button type="button" class="add" id="s1a" aria-label="玉子販売を増やす">＋</button></div></div></div></article><article data-price="100"><div class="row"><h2>こんにゃく <small>100円</small></h2><strong id="r2"></strong></div><div class="pair"><div><small>仕込み</small><div class="row"><button type="button" class="key" id="p2m" aria-label="こんにゃく仕込みを減らす">−</button><b id="p2"></b><button type="button" class="add" id="p2a" aria-label="こんにゃく仕込みを増やす">＋</button></div></div><div><small>販売</small><div class="row"><button type="button" class="key" id="s2m" aria-label="こんにゃく販売を減らす">−</button><b id="s2"></b><button type="button" class="add" id="s2a" aria-label="こんにゃく販売を増やす">＋</button></div></div></div></article><article data-price="130"><div class="row"><h2>ちくわ <small>130円</small></h2><strong id="r3"></strong></div><div class="pair"><div><small>仕込み</small><div class="row"><button type="button" class="key" id="p3m" aria-label="ちくわ仕込みを減らす">−</button><b id="p3"></b><button type="button" class="add" id="p3a" aria-label="ちくわ仕込みを増やす">＋</button></div></div><div><small>販売</small><div class="row"><button type="button" class="key" id="s3m" aria-label="ちくわ販売を減らす">−</button><b id="s3"></b><button type="button" class="add" id="s3a" aria-label="ちくわ販売を増やす">＋</button></div></div></div></article><article data-price="230"><div class="row"><h2>牛すじ <small>230円</small></h2><strong id="r4"></strong></div><div class="pair"><div><small>仕込み</small><div class="row"><button type="button" class="key" id="p4m" aria-label="牛すじ仕込みを減らす">−</button><b id="p4"></b><button type="button" class="add" id="p4a" aria-label="牛すじ仕込みを増やす">＋</button></div></div><div><small>販売</small><div class="row"><button type="button" class="key" id="s4m" aria-label="牛すじ販売を減らす">−</button><b id="s4"></b><button type="button" class="add" id="s4a" aria-label="牛すじ販売を増やす">＋</button></div></div></div></article><article data-price="180"><div class="row"><h2>餅きんちゃく <small>180円</small></h2><strong id="r5"></strong></div><div class="pair"><div><small>仕込み</small><div class="row"><button type="button" class="key" id="p5m" aria-label="餅きんちゃく仕込みを減らす">−</button><b id="p5"></b><button type="button" class="add" id="p5a" aria-label="餅きんちゃく仕込みを増やす">＋</button></div></div><div><small>販売</small><div class="row"><button type="button" class="key" id="s5m" aria-label="餅きんちゃく販売を減らす">−</button><b id="s5"></b><button type="button" class="add" id="s5a" aria-label="餅きんちゃく販売を増やす">＋</button></div></div></div></article><aside>引き継ぎ　大根は奥の鍋から。追加分は手前へ。</aside><p id="status" role="status">この端末に自動保存</p></main><script>
+"use strict"
+const $=id=>document.getElementById(id)
+// WebParts createStore
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+const fail=()=>{$('status').textContent="保存できません。この画面でのみ記録します"}
+const db=createStore("item6-oden.v1",Array.from({length:6},()=>({p:0,s:0})),{delay:null,onError:fail})
+const data=db.get()
+function save(){ db.set(data)
+ if(db.flush()) $('status').textContent="端末に保存しました"
+}
+
+const rows=[...document.querySelectorAll('article')]
+function draw(){
+ let money=0,sold=0,left=0
+ rows.forEach((row,i)=>{
+ const {p,s}=data[i]
+ money+=s*Number(row.dataset.price)
+ sold+=s
+ left+=p-s
+ $('p'+i).textContent=p
+ $('s'+i).textContent=s
+ $('r'+i).textContent='残り '+(p-s)+' 個'
+ $('p'+i+'m').disabled=p<=s
+ $('s'+i+'a').disabled=s>=p
+ $('s'+i+'m').disabled=s===0
+ $('p'+i+'a').disabled=p>=999
+ })
+ $('money').textContent=money.toLocaleString('ja-JP')+'円'
+ $('sold').textContent=sold+'個'
+ $('left').textContent=left+'個'
+}
+rows.forEach((row,i)=>{
+ for(const k of ['p','s'])for(const d of [-1,1]){
+ $(k+i+(d===1?'a':'m')).onclick=()=>{data[i][k]+=d;save();draw()}
+ }
+})
+draw()
+</script></body></html>

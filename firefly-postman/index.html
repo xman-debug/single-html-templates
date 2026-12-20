@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ほたるの郵便屋</title><style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  #wrap { display:flex; flex-direction:column; height:100dvh; max-width:980px; margin:0 auto; }
+body{margin:0;font:15px/1.5 -apple-system,"Hiragino Sans",sans-serif;color:var(--ink);background:var(--bg)}
+#wrap{max-width:460px;min-height:620px;padding: max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));gap:10px;align-items:stretch}
+header,footer,.stats{display:flex;align-items:center;justify-content:space-between;gap:6px}
+h1,p{margin:0}h1{font: bold clamp(18px,5.5vw,24px) serif;letter-spacing:.03em}
+button{font:inherit;font-weight:bold;min-height:44px;min-width:44px;border:0;border-radius:16px;background:var(--panel);color:inherit;touch-action:manipulation;padding:0 14px}
+button:active{transform:scale(.97)}.stats{background:var(--panel);border-radius:18px;padding:9px 0;text-align:center;font-size:13px}
+.stats div{flex:1}.stats div+div{border-left:1px solid #8885}b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+#scene{position:relative;overflow:hidden;border-radius:22px;flex:1;min-height:300px;max-height:570px}
+canvas{display:block;width:100%;height:100%;position:absolute}#msg{text-align:center;font-size:14px}
+footer button:first-child{flex:1;background:var(--accent);color:var(--dark)}
+:root{--bg:#0c1924;--ink:#fff2ca;--accent:#ffdf92;--dark:#36270e;--panel:#1c3340}
+b{color:#ffe08b}#scene button{position:absolute;transform:translate(-50%,-50%);width:24%;height:18%;background:transparent;display:flex;align-items:end;justify-content:center;padding:0}
+span{background:#102330ef;border-radius:10px;font-size:13px;padding:3px 7px;white-space:nowrap}#scene button:active span{background:#526955}#next:disabled{opacity:1;color:#fff2ca;background:#1c3340}
+</style></head><body><main id="wrap">
+<header><h1>ほたるの郵便屋</h1><button type="button" id="sound">♪ 音あり</button></header>
+<div class="stats"><div>残り手数<b id="moves"></b></div><div>配達済み<b id="sent"></b></div><div>光の残量<b id="light"></b></div></div>
+<div id="scene"><canvas role="img" id="art" width="720" height="880" aria-label="月明かりの村"></canvas></div>
+<p id="msg" role="status"></p>
+<footer><button type="button" id="next" disabled>第一夜</button><button type="button" id="retry">やり直し</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),ctx=$("art").getContext("2d")
+let AC=null,soundOn=true
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return } }
+  if (soundOn && AC && AC.state === 'suspended') AC.resume().catch(()=>{});
+}
+function beep(freq, dur = 0.09, type = 'sine', vol = 0.15) {
+  if (!soundOn || !AC) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+  o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+}
+$("sound").onclick=()=>{
+ soundOn=!soundOn
+ $("sound").textContent=soundOn?"♪ 音あり":"音なし"
+ if(soundOn){ensureAudio();beep(660)}else if(AC)AC.suspend().catch(()=>{})
+}
+function oval(x,y,w,h,color,rot=0){
+ ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,rot,0,Math.PI*2);ctx.fill()
+}
+function poly(c,...p){
+ ctx.fillStyle=c;ctx.beginPath()
+ for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1])
+ ctx.closePath();ctx.fill()
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ctx.scale(2,2)
+const houses=[[65,119,"パン屋"],[216,107,"時計屋"],[300,216,"花屋"],[145,229,"仕立屋"],[54,337,"茶屋"],[254,358,"船宿"]]
+let night,light,moves,x,y,letters,active,melody
+function chime(){
+ if(!soundOn)return
+ ensureAudio();beep(784,.8)
+ clearTimeout(melody);melody=setTimeout(()=>beep(1175,.9),170)
+}
+houses.forEach(([a,b],i)=>{
+ const el=document.createElement("button")
+ el.type="button";el.style.left=a/3.6+"%";el.style.top=b/4.4+"%"
+ el.append(document.createElement("span"));el.onclick=()=>visit(i);$("scene").append(el)
+})
+function reset(n){
+ night=n;light=100;moves=n+4;x=155;y=399;active=true
+ letters=[4,3,1,2,0,5].slice(0,3+n)
+ $("next").disabled=true;$("next").textContent="第"+"一二三"[night-1]+"夜　/　三夜"
+ $("msg").textContent="封筒の家をタップ。近い家ほど光を節約。"
+ draw()
+}
+function visit(i){
+ if(!active||houses[i][0]===x)return
+ chime()
+ const [a,b,name]=houses[i],cost=6+Math.round(Math.hypot(a-x,b-y)/16)
+ moves--;x=a;y=b
+ const delivered=letters.includes(i)&&light>=cost
+ light=Math.max(0,light-cost)
+ if(delivered)letters=letters.filter(j=>j!==i)
+ $("msg").textContent=name+(delivered?"に届けました":"へ移動")+"　光 −"+cost
+ if(!letters.length||!moves||!light){
+ active=false;$("next").disabled=false
+ $("msg").textContent=letters.length?(light?"夜が明けました":"光が消えました"):night===3?"三夜の配達完了。村のみんなから、ありがとう！":"今夜の手紙をすべて届けました。"
+ $("next").textContent=letters.length?"もう一度":night===3?"最初から":"次の夜へ →"
+ }
+ draw()
+}
+$("next").onclick=()=>{chime();reset(letters.length?night:night%3+1)}
+$("retry").onclick=()=>{chime();reset(night)}
+function glow(a,b,r,color){
+ const g=ctx.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,color);g.addColorStop(1,"transparent");oval(a,b,r,r,g)
+}
+function draw(){
+ $("moves").textContent=moves;$("sent").textContent=(night+3-letters.length)+" / "+(night+3);$("light").textContent=light+"%"
+ const sky=ctx.createLinearGradient(0,0,0,440)
+ sky.addColorStop(0,"#232952");sky.addColorStop(.32,"#41616a");sky.addColorStop(1,"#113636");rect(0,0,360,440,sky)
+ glow(292,44,70,"#ffe8a991");oval(292,44,21,21,"#fff2bc")
+ for(let i=0;i<68;i++)oval(i*113%360,i*i*31%89,i%2+.35,.8,"#fff0d5")
+ for(let i=0;i<10;i++)oval(i*46,110+i%3*7,65,47-i%4*6,"#163343")
+ for(let i=0;i<75;i++){
+ const a=i*97%360,b=95+i*i*11%352
+ poly(i%2?"#17403f":"#112f38",a-16,b,a,b-43,a+16,b)
+ }
+ ctx.lineCap="round"
+ function path(c,w,...p){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(p[0],p[1]);for(let j=2;j<p.length;j+=6)ctx.bezierCurveTo(...p.slice(j,j+6));ctx.stroke()}
+ path("#33748a",32,384,96,330,167,157,129,230,247,265,326,104,334,88,463)
+ for(let i=0;i<16;i++)rect(318-i*5,133+i*1.6,7,1,"#b4e2da66")
+ path("#80715a",12,155,450,152,305,28,396,67,310,100,238,180,274,75,132,110,85,199,125,214,116,250,171,342,210,287,259,231,311,298,393,155,396)
+ for(let i=0;i<9;i++)rect(232+i*5,124+i*7,13,7,"#b39774")
+ houses.forEach(([a,b,name],i)=>{
+ ctx.save();ctx.translate(a,b-8)
+ oval(0,18,44,11,"#0b222e")
+ rect(-26,-12,52,31,"#d49c68");rect(13,-34,8,19,"#995f49")
+ for(let j=0;j<3;j++)oval(18+j*4,-40-j*7,4+j*2,5,"#f8ebc431")
+ poly(["#af534b","#52789a","#c07348","#906084","#57826a","#9e5449"][i],-35,-7,-18,-32,13,-36,35,-7)
+ poly("#efbd84",-35,-7,-15,-32,5,-7)
+ rect(-20,0,11,19,"#624039");rect(6,-3,15,13,"#ffda72");rect(13,-3,2,13,"#97542a");rect(6,2,15,2,"#97542a")
+ glow(13,3,29,"#ffb04796")
+ if(i===1){oval(-15,-14,7,7,"#fff0be");rect(-16,-19,2,6,"#433947");rect(-16,-14,6,2,"#433947")}
+ if(i===3){rect(23,5,29,1,"#cbc189");for(let j=0;j<3;j++)rect(26+j*9,5,6,9,j===1?"#ea9285":"#aecdd1")}
+ for(let j=0;j<6;j++)oval(-32+j*4,15+j%2*4,2,3,i===2?"#ef9fa9":"#84a264")
+ ctx.restore()
+ const el=$("scene").querySelectorAll("button")[i]
+ el.firstChild.textContent=(letters.includes(i)?"✉ ":a===x?"● ":"")+name
+ el.disabled=!active||a===x
+ })
+ for(let i=1;i<52;i++)glow(i*59%360,101+i*i*71%338,4,"#effc8b")
+ const r=42+light*4.8
+ const shade=ctx.createRadialGradient(x,y,r*.4,x,y,r)
+ shade.addColorStop(0,"#06091b00");shade.addColorStop(1,"#040b1bee");rect(0,0,360,440,shade)
+ glow(x,y,55,"#faff6e");oval(x-8,y-8,9,5,"#e7ffd7",.55);oval(x+8,y-8,9,5,"#e7ffd7",-.55)
+ oval(x,y,8,10,"#fff859");oval(x,y-6,7,6,"#393442");oval(x+3,y-7,1.4,1.4,"white")
+}
+reset(1)
+</script></body></html>

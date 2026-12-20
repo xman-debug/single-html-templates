@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>星降るオルゴール</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0c1326;color:#f8f5eb;font:15px -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:496px;margin:auto;padding:env(safe-area-inset-top) 12px max(12px,env(safe-area-inset-bottom))}
+header{position:relative;margin:0 -12px;height:clamp(116px,17vh,154px);isolation:isolate;padding:36px 0 0 6%}
+#sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+h1{font:600 clamp(21px,6vw,29px) serif;letter-spacing:.08em;margin:0 0 9px}
+header p{margin:0;color:#d3def3;font-size:13px}
+button,input{touch-action:manipulation;cursor:pointer}
+button{border:0;font:inherit;font-weight:600;color:inherit;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;gap:7px}
+button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid white;outline-offset:1px}
+#board{display:grid;grid-template-columns:7% repeat(8,1fr);grid-template-rows:26px repeat(8,1fr);height:min(calc(93vw - 22px + 26px),462px);margin:2px 0 16px}
+#board span{display:grid;place-items:center;color:#acbddb;font-size:13px}
+#board .pitch{justify-content:start;font-size:clamp(10px,3vw,14px)}
+#board button{position:relative}
+#board button:before{content:"";position:absolute;inset:2px;border-radius:21%;background:#202c46;border:1px solid #2b3955}
+#board button:after{content:"";width:4px;height:4px;border-radius:50%;background:#465671;position:relative}
+#board [aria-pressed=true]:before{background:#89ded1;border-color:#bcf6de;box-shadow:inset 0 -3px #65b8b9}
+#board [aria-pressed=true]:after{width:48%;height:50%;background:#186067;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 35%)}
+#board .now{background:#ffcf7021}
+#board span.now{color:#ffda89;font-weight:bold;border-radius:8px 8px 0 0;border-top:3px solid}
+#board button.now:before{border-color:#e2bb77;background:#424157}
+#board button.now[aria-pressed=true]:before{background:#ffe6a5;box-shadow:0 0 14px #ffc25480}
+#board button.now[aria-pressed=true]:after{background:#91602a}
+#play{height:54px;width:100%;background:#ffda93;color:#292237;border-radius:16px;font-size:18px;letter-spacing:.12em;gap:12px}
+#play:before{content:"";width:17px;height:17px;background:currentColor;clip-path:polygon(10% 0,100% 50%,10% 100%)}
+#play.playing:before{clip-path:none;border-radius:3px}
+.tempo{display:flex;gap:12px;align-items:center;height:66px;padding:0 6px;font-size:14px}
+input{flex:1;min-width:0;height:44px;margin:0;accent-color:#91e1d5}
+output{font-variant-numeric:tabular-nums;font-size:18px;min-width:75px;text-align:right}
+small{color:#afbfda;font-size:11px}
+nav{display:grid;grid-template-columns:1fr 1fr 1.28fr;gap:8px}
+nav button{background:#182339;border:1px solid #354460;border-radius:13px;min-height:48px;font-size:14px}
+nav svg{width:18px;height:18px;fill:none;stroke:#acc5e3;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+footer{display:flex;justify-content:center;align-items:center;gap:10px;min-height:46px;font-size:13px;color:#baccea}
+#undo{color:#ffda93;min-height:44px;flex-shrink:0;text-decoration:underline}
+[hidden]{display:none}
+@media(max-height:740px){header{height:108px;padding-top:22px}#board{margin-bottom:10px}.tempo{height:54px}}
+@media(max-width:360px){nav button{gap:4px;font-size:13px}}
+dialog{background:#192841;color:#fff;border:1px solid #485979;border-radius:18px;padding:22px;width:min(90%,350px)}
+dialog::backdrop{background:#05091cc9}
+dialog p{margin:0 0 18px}
+dialog div{display:flex;gap:12px}
+dialog button{flex:1;min-height:46px;border-radius:12px;background:#31415c}
+#yes{background:#ffda93;color:#232338}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg id="sky" viewBox="0 0 414 136" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="night" x2="0" y2="1"><stop stop-color="#101932"/><stop offset=".72" stop-color="#31486f"/><stop offset="1" stop-color="#0c1326"/></linearGradient>
+<path id="pine" d="M0 0l-4 12 2-1-5 10 4-2-6 12 8-2v6h2v-6l8 2-6-12 4 2-5-10 2 1Z"/>
+<path id="spark" d="M0-5Q.6-.6 4 0Q.6.6 0 5Q-.6.6-4 0Q-.6-.6 0-5"/>
+</defs>
+<path fill="url(#night)" d="M0 0H414V136H0Z"/>
+<g fill="#ffdf9b">
+<path d="M349 24a24 24 0 1 0 23 35A26 26 0 0 1 349 24"/>
+<use href="#spark" x="288" y="48"/><use href="#spark" x="379" y="19"/><use href="#spark" x="49" y="21"/>
+</g>
+<g id="stars" fill="#d8e7ff"/>
+<path fill="#223456" d="M0 84L48 104 86 95 134 105 216 82 240 89 292 64 345 91 392 72 414 90V110H0Z"/>
+<path fill="#15243f" d="M0 82L109 108 209 93 291 106 414 77V111H0Z"/>
+<path fill="#263e60" d="M100 107H414V128L300 136Z"/>
+<path stroke="#dfc699" stroke-linecap="round" d="M328 109h26m-33 3h17m4 0h18m-29 4h17m-9 4h13m-24 3h17"/>
+<g fill="#0c1326">
+<path d="M0 91Q83 114 185 110L244 116 168 118 317 130 414 103V136H0Z"/>
+<g id="trees"/>
+</g>
+</svg>
+<h1>星降るオルゴール</h1>
+<p>マスをタップして音を置いたり、消したり。</p>
+</header>
+<div id="board" role="group" aria-label="音の配置"></div>
+<button type="button" id="play">再生</button>
+<div class="tempo"><label for="tempo">テンポ</label><input id="tempo" type="range" min="50" max="180"><output for="tempo"><b id="speed"></b> <small>BPM</small></output></div>
+<nav aria-label="曲の管理">
+<button type="button" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3h1M8 3v6h7V3M7 21v-8h10v8"/></svg>保存</button>
+<button type="button" id="load"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19V5h8l2 3h8v3M2 19l4-8h16l-4 8Z"/></svg>読込</button>
+<button type="button" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>見本に戻す</button>
+</nav>
+<footer><span role="status" id="message"></span><button type="button" hidden id="undo">元に戻す</button></footer>
+</main>
+<dialog id="ask" aria-labelledby="question">
+<p id="question"></p>
+<div><button type="button" id="cancel">キャンセル</button><button type="button" id="yes">上書き</button></div>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+for(let i=1;i<=70;i++){
+  const x=i*137%414,y=i*i*19%93;
+  if((x>15&&x<277&&y>31)||(x>317&&x<374&&y>21&&y<74))continue;
+  $('stars').insertAdjacentHTML('beforeend',`<circle cx="${x}" cy="${y}" r="${.45+i%4*.18}"/>`);
+}
+for(let i=0;i<24;i++){
+  const x=i<18?i*8:375+(i-18)*8, s=(i<18?1-i/20:1.1)+i*13%7*.08;
+  $('trees').insertAdjacentHTML('beforeend',`<use href="#pine" transform="translate(${x} ${(i<18?95+x*.15:119)-32*s}) scale(${s})"/>`);
+}
+const pitches=['高ド','シ','ラ','ソ','ファ','ミ','レ','ド'];
+const semitones=[12,11,9,7,5,4,2,0];
+const sample={tempo:96,rows:['00001000','00000010','00100100','01010001','00000100','10001000','00000010','10010000']};
+const storageName='starry-musicbox-v1';
+const board=$('board'), cells=[], columns=[];
+let song,backup;
+function say(text){$('message').textContent=text}
+board.append(document.createElement('span'));
+for(let c=0;c<8;c++){
+  const number=document.createElement('span');
+  number.textContent=c+1;
+  columns.push([number]);
+  board.append(number);
+}
+pitches.forEach((pitch,r)=>{
+  const label=document.createElement('span');
+  label.className='pitch';
+  label.textContent=pitch;
+  board.append(label);
+  cells[r]=[];
+  for(let c=0;c<8;c++){
+    const cell=document.createElement('button');
+    cell.type='button';
+    cell.setAttribute('aria-label',pitch+' '+(c+1)+'列目');
+    cell.onclick=()=>{
+      const row=song.rows[r], on=row[c]==='0';
+      song.rows[r]=row.slice(0,c)+(on?'1':'0')+row.slice(c+1);
+      cell.setAttribute('aria-pressed',on);
+      say(pitch+'・'+(c+1)+'列目の音を'+(on?'置きました':'消しました'));
+      if(on&&!playing) preview(r);
+    };
+    columns[c].push(cell);
+    cells[r].push(cell);
+    board.append(cell);
+  }
+});
+function apply(data){
+  stop();
+  song={tempo:data.tempo,rows:data.rows.slice()};
+  $('tempo').value=$('speed').textContent=song.tempo;
+  cells.forEach((row,r)=>row.forEach((cell,c)=>cell.setAttribute('aria-pressed',song.rows[r][c]==='1')));
+}
+$('tempo').oninput=e=>{$('speed').textContent=song.tempo=Number(e.target.value)};
+let AC,bus,playing=false,generation=0,timer,position=-1;
+async function ensureAudio(){
+  if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=='running')await AC.resume();
+  if(AC.state!=='running')throw Error();
+  if(!bus){
+    bus=AC.createGain();
+    bus.connect(AC.destination);
+  }
+}
+function chime(r,t,level){
+  const freq=523.25*2**(semitones[r]/12);
+  for(const [ratio,volume,dur] of [[1,.056,1.65],[2.01,.016,.62],[4.13,.009,.19]]){
+    const o=AC.createOscillator(),g=AC.createGain();
+    o.frequency.value=freq*ratio;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(volume*level,t+.006);
+    g.gain.exponentialRampToValueAtTime(.00001,t+dur);
+    o.connect(g).connect(bus);
+    o.start(t);o.stop(t+dur);
+  }
+}
+function highlight(c){
+  if(position>=0)columns[position].forEach(el=>el.classList.remove('now'));
+  position=c;
+  if(c>=0)columns[c].forEach(el=>el.classList.add('now'));
+}
+function stop(){
+  generation++;
+  playing=false;
+  clearTimeout(timer);
+  highlight(-1);
+  if(bus){
+    bus.gain.setTargetAtTime(0,AC.currentTime,.005);
+    const old=bus;
+    setTimeout(()=>old.disconnect(),45);
+    bus=null;
+  }
+  $('play').classList.remove('playing');
+  $('play').textContent='再生';
+}
+function audioError(){
+  stop();
+  say('音を開始できません。もう一度再生してください');
+}
+async function preview(r){
+  const id=generation;
+  try{await ensureAudio();if(id===generation)chime(r,AC.currentTime,1)}
+  catch{if(id===generation)audioError()}
+}
+$('play').onclick=async()=>{
+  if(playing){stop();say('停止しました');return}
+  if(!song.rows.some(row=>row.includes('1'))){say('マスをタップして音を置いてください');return}
+  stop();
+  const id=generation;
+  playing=true;
+  $('play').classList.add('playing');
+  $('play').textContent='停止';
+  say('音を準備中です');
+  timer=setTimeout(()=>{if(id===generation)audioError()},4000);
+  try{
+    await ensureAudio();
+    if(id!==generation)return;
+    clearTimeout(timer);
+    say('再生中も音を変えられます');
+    let next=AC.currentTime,c=0;
+    function tick(){
+      if(id!==generation)return;
+      if(AC.state!=='running'){audioError();return}
+      const now=AC.currentTime;
+      if(now>=next){
+        highlight(c);
+        const notes=pitches.map((_,r)=>r).filter(r=>song.rows[r][c]==='1');
+        notes.forEach(r=>chime(r,now,1/Math.sqrt(notes.length)));
+        c=(c+1)%8;
+        next=Math.max(next,now-.04)+60/song.tempo;
+      }
+      timer=setTimeout(tick,Math.max(4,(next-now)*1000-3));
+    }
+    tick();
+  }catch{if(id===generation)audioError()}
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stop();say('停止中です')}
+});
+function remember(previous){
+  backup=previous;
+  $('undo').hidden=false;
+}
+$('undo').onclick=()=>{
+  if(!backup)return;
+  if(backup.saved!==undefined){
+    try{localStorage.setItem(storageName,backup.saved)}
+    catch{say('復元できません。保存設定をご確認ください');return}
+  }else apply(backup.song);
+  say(backup.saved!==undefined?'上書き前の保存曲に戻しました':'変更前の曲に戻しました');
+  backup=null;
+  $('undo').hidden=true;
+};
+function ask(question,action,run){
+  $('question').textContent=question;
+  $('yes').textContent=action;
+  $('cancel').onclick=()=>$('ask').close();
+  $('yes').onclick=()=>{$('ask').close();run()};
+  $('ask').showModal();
+}
+$('save').onclick=()=>{
+  try{
+    const old=localStorage.getItem(storageName);
+    function write(){
+      try{
+        localStorage.setItem(storageName,JSON.stringify(song));
+        if(old!==null)remember({saved:old});
+        say('このブラウザに保存しました');
+      }catch{say('保存できません。空き容量や保存設定をご確認ください')}
+    }
+    if(old===null)write();
+    else ask('保存済みの曲を上書きしますか？','上書き',write);
+  }catch{say('保存できません。保存設定をご確認ください')}
+};
+function replace(data,message){
+  ask('編集中の曲を置き換えますか？','置き換える',()=>{
+    remember({song});
+    apply(data);
+    say(message);
+  });
+}
+$('load').onclick=()=>{
+  let raw;
+  try{raw=localStorage.getItem(storageName)}
+  catch{say('読込できません。保存設定をご確認ください');return}
+  if(raw===null){say('保存した曲がありません。先に保存してください');return}
+  try{
+    const data=JSON.parse(raw);
+    if(!Number.isInteger(data.tempo)||data.tempo<50||data.tempo>180||
+      !Array.isArray(data.rows)||data.rows.length!==8||
+      !data.rows.every(row=>typeof row==='string'&&/^[01]{8}$/.test(row)))throw Error();
+    replace(data,'保存した曲を読み込みました');
+  }catch{say('保存データが壊れています。曲を保存し直してください')}
+};
+$('reset').onclick=()=>replace(sample,'見本曲に戻しました');
+apply(sample);
+say('見本曲「月のしずく舟」');
+</script>
+</body>
+</html>

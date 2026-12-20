@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>楽器練習ログ</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.04em}
+button,input,select{font:inherit;color:inherit;min-width:44px;min-height:46px;margin:0;touch-action:manipulation}
+button{cursor:pointer;background:none;border:none;padding:0 8px;font-weight:bold}
+button:active{transform:translateY(2px)}button:disabled{opacity:.42}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small,#status{font-size:13px}#status{text-align:center;margin-top:18px}
+svg{display:block;max-width:100%}
+@media(max-width:370px){main{padding-inline:12px}h1{font-size:22px}}
+
+body{background:#e6ecf4;color:#273758;--raised:6px 7px 14px #bdc9dc,-6px -6px 13px white;--in:inset 3px 3px 7px #bfcbdd,inset -4px -4px 9px white}
+header{margin:8px 0 24px}
+i{font-size:31px;font-style:normal;color:#5350af;border-radius:50%;box-shadow:var(--raised);width:52px;text-align:center}
+section{padding:18px 10px;box-shadow:var(--raised);border-radius:24px;text-align:center;margin-bottom:26px}
+section div{flex:1}b{display:block;font-size:34px;color:#5046a7}
+input,button{border:none;border-radius:16px;background:#e6ecf4;box-shadow:var(--raised)}
+input{box-shadow:var(--in);padding:10px;text-align:center;width:100%}
+label{display:block;font-weight:bold;margin:18px 0 8px}
+#mins{font-size:24px;width:44%}
+.key{width:24%}
+#add{margin:20px 0;width:100%;background:#5347ad;color:white;height:54px}
+h2{font-size:17px;margin:6px 0}
+article{padding:9px 0;border-bottom:1px solid #bdc9dc}
+span{overflow-wrap:anywhere;flex:1}article button{font-size:14px}#empty{padding:10px 0}
+</style></head><body><main><header class="row"><div><small>DAILY　/　PRACTICE</small><h1>楽器練習ログ</h1></div><i aria-hidden="true">♫</i></header>
+<section class="row" aria-live="polite"><div>今週（月曜〜）<b id="sum"></b></div><div>連続日数<b id="days"></b></div></section>
+<form id="form"><label for="song">曲名</label><input type="text" id="song" required maxlength="60" value="夕暮れのワルツ">
+<label for="mins">練習時間（分）</label><div class="row"><button type="button" class="key" id="less" aria-label="5分減らす">− 5</button><input aria-label="練習分" id="mins" type="number" inputmode="numeric" min="1" max="1440" required value="15"><button type="button" class="key" id="more" aria-label="5分増やす">＋ 5</button></div>
+<button type="submit" id="add">＋　今日の練習を記録</button></form>
+<h2>練習履歴</h2><div id="log"></div><p id="status" role="status">この端末に自動保存</p></main><script>
+"use strict"
+const $=id=>document.getElementById(id)
+// WebParts createStore
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+const fail=()=>{$('status').textContent="保存できません。この画面でのみ記録します"}
+const db=createStore("item2-gakki.v1",[],{delay:null,onError:fail})
+const data=db.get()
+function save(){ db.set(data)
+ if(db.flush()) $('status').textContent="端末に保存しました"
+}
+
+function stamp(date){return [date.getFullYear(),date.getMonth()+1,date.getDate()].map(x=>String(x).padStart(2,"0")).join("-")}
+
+function draw(){
+ const today=new Date()
+ const monday=new Date(today)
+ monday.setDate(today.getDate()-(today.getDay()+6)%7)
+ const dates=new Set(data.map(e=>e.date))
+ let count=0
+ const cursor=new Date(today)
+ if(!dates.has(stamp(cursor)))cursor.setDate(cursor.getDate()-1)
+ while(dates.has(stamp(cursor))){count++;cursor.setDate(cursor.getDate()-1)}
+ $('days').textContent=count+'日'
+ $('sum').textContent=data.filter(e=>e.date>=stamp(monday)&&e.date<=stamp(today)).reduce((n,e)=>n+e.time,0)+'分'
+ $('log').textContent=data.length?'':'最初の練習を記録しましょう。'
+ data.forEach((e,i)=>{
+ const row=document.createElement('article')
+ row.className='row'
+ const title=document.createElement('span')
+ title.textContent=e.date.slice(5).replace('-','/')+'　'+e.song
+ const undo=document.createElement('button')
+ undo.type='button'
+ undo.textContent='取消'
+ undo.setAttribute('aria-label',e.song+' '+e.time+'分を取消')
+ undo.onclick=()=>{data.splice(i,1);save();draw()}
+ row.append(title,e.time+'分　',undo)
+ $('log').append(row)
+ })
+}
+const mins=$('mins')
+$('less').onclick=()=>{mins.value=Math.max(1,Number(mins.value)-5)}
+$('more').onclick=()=>{mins.value=Math.min(1440,Number(mins.value)+5)}
+$('song').oninput=()=>{$('song').setCustomValidity('')}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ const song=$('song').value.trim()
+ if(!song){$('song').setCustomValidity('曲名を入力してください');$('song').reportValidity();return}
+ data.unshift({date:stamp(new Date()),song,time:Number(mins.value)})
+ save()
+ draw()
+}
+draw()
+</script></body></html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>雪玉ころがし</title><style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  #wrap { display:flex; flex-direction:column; height:100dvh; max-width:980px; margin:0 auto; }
+body{margin:0;font:15px/1.5 -apple-system,"Hiragino Sans",sans-serif;color:var(--ink);background:var(--bg)}
+#wrap{max-width:460px;min-height:620px;padding: max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));gap:10px;align-items:stretch}
+header,footer,.stats{display:flex;align-items:center;justify-content:space-between;gap:6px}
+h1,p{margin:0}h1{font: bold clamp(18px,5.5vw,24px) serif;letter-spacing:.03em}
+button{font:inherit;font-weight:bold;min-height:44px;min-width:44px;border:0;border-radius:16px;background:var(--panel);color:inherit;touch-action:manipulation;padding:0 14px}
+button:active{transform:scale(.97)}.stats{background:var(--panel);border-radius:18px;padding:9px 0;text-align:center;font-size:13px}
+.stats div{flex:1}.stats div+div{border-left:1px solid #8885}b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+#scene{position:relative;overflow:hidden;border-radius:22px;flex:1;min-height:300px;max-height:570px}
+canvas{display:block;width:100%;height:100%;position:absolute}#msg{text-align:center;font-size:14px}
+footer button:first-child{flex:1;background:var(--accent);color:var(--dark)}
+:root{--bg:#f3f8fc;--ink:#20405c;--accent:#155b84;--panel:#daeaf5;--dark:white}
+h1{font-family:sans-serif}#art{touch-action:none}#scene{border:1px solid #bedbea;background:#d6eaf9}
+footer button{font-size:16px}#right{flex:1;background:var(--accent);color:white}#start{background:#a33628;color:white;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:0 26px;box-shadow:0 4px #71251d}
+</style></head><body><main id="wrap">
+<header><h1>雪玉ころがし</h1><button type="button" id="sound">♪ 音あり</button></header>
+<div class="stats"><div>大きさ<b id="size"></b></div><div>距離<b id="dist"></b></div><div>残り時間<b id="time"></b></div></div>
+<div id="scene"><canvas id="art" role="img" aria-label="雪の坂道。左右タップまたはスワイプで操作" width="720" height="900"></canvas><button type="button" id="start">スタート</button></div>
+<p id="msg" role="status">雪の結晶を集めよう。木と石はよけてね。</p>
+<footer><button type="button" id="left">← 左へ</button><button type="button" id="retry">やり直し</button><button type="button" id="right">右へ →</button></footer></main>
+<script>
+const $=id=>document.getElementById(id),ctx=$("art").getContext("2d")
+let AC=null,soundOn=true
+function ensureAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return } }
+  if (soundOn && AC && AC.state === 'suspended') AC.resume().catch(()=>{});
+}
+function beep(freq, dur = 0.09, type = 'sine', vol = 0.15) {
+  if (!soundOn || !AC) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime + dur);
+  o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+}
+$("sound").onclick=()=>{
+ soundOn=!soundOn
+ $("sound").textContent=soundOn?"♪ 音あり":"音なし"
+ if(soundOn){ensureAudio();beep(660)}else if(AC)AC.suspend().catch(()=>{})
+}
+function oval(x,y,w,h,color,rot=0){
+ ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,w,h,rot,0,Math.PI*2);ctx.fill()
+}
+function poly(c,...p){
+ ctx.fillStyle=c;ctx.beginPath()
+ for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1])
+ ctx.closePath();ctx.fill()
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ctx.scale(2,2)
+let size,time,dist,lane,x,objects,running,lastT,flash,delta,serial,down=null
+const course=[[0,0],[-1,1],[1,0],[0,2],[-1,0],[1,1],[0,0],[-1,2],[1,0]]
+function spawn(y){
+ const [l,k]=course[serial++%course.length]
+ objects.push({l,k,y,hit:false})
+}
+function reset(play){
+ size=25;time=30;dist=0;lane=0;x=0;objects=[];flash=0;serial=0
+ for(let i=0;i<5;i++)spawn(294-i*80)
+ running=play;$("start").hidden=play
+ $("msg").textContent=play?"左右にタップ、またはスワイプ":"雪の結晶を集めよう。木と石はよけてね。"
+ lastT=performance.now();draw()
+ if(play){ensureAudio();beep(525)}
+}
+function move(d){
+ if(!running)reset(true)
+ lane=Math.max(-1,Math.min(1,lane+d))
+}
+$("left").onclick=()=>move(-1);$("right").onclick=()=>move(1)
+$("start").onclick=$("retry").onclick=()=>reset(true)
+const canvas=$("art")
+canvas.onpointerdown=e=>{if(e.isPrimary){down=e.clientX;canvas.setPointerCapture(e.pointerId)}}
+canvas.onpointercancel=()=>down=null
+canvas.onpointerup=e=>{
+ if(!e.isPrimary||down===null)return
+ const box=canvas.getBoundingClientRect(),dx=e.clientX-down
+ move(Math.sign(Math.abs(dx)>16?dx:e.clientX-box.left-box.width/2));down=null
+}
+function update(dt){
+ time=Math.max(0,time-dt);dist+=dt*7;flash=Math.max(0,flash-dt)
+ x+=(lane-x)*Math.min(1,dt*16)
+ const speed=140+(30-time)*2.5
+ for(const o of objects){
+ o.y+=speed*dt
+ if(!o.hit&&Math.abs(o.y-357)<22&&Math.abs(o.l-x)<.44){
+ o.hit=true;const prev=size
+ size=o.k?Math.max(10,size-10):size+5
+ delta=size-prev;flash=.55;beep(o.k?145:880,.14)
+ }
+ }
+ objects=objects.filter(o=>o.y<515)
+ const last=objects[objects.length-1]
+ if(last.y>=60)spawn(last.y-80)
+ if(!time){
+ running=false;$("start").hidden=false;$("start").textContent="もう一度"
+ $("msg").textContent="ゴール！　雪玉は "+size+" cm になったよ。";beep(660,.4)
+ }
+}
+function pine(a,b,s){
+ ctx.save();ctx.translate(a,b);ctx.scale(s,s)
+ oval(3,2,23,5,"#aacbe3");rect(-4,-21,8,23,"#895545")
+ for(let j=0;j<3;j++){
+ const w=25-j*5,t=-9-j*15
+ poly("#20616a",-w,t,0,t-35,w,t)
+ poly("#f8ffff",-w,t-5,0,t-38,w,t-5,6,t-9,-3,t-4,-10,t-9)
+ }
+ ctx.restore()
+}
+function crystal(a,b,s){
+ ctx.save();ctx.translate(a,b);ctx.scale(s,s)
+ oval(0,1,17,17,"#63b7e2");oval(0,-1,15,15,"#217fb4")
+ for(let j=0;j<6;j++){
+ rect(-1,-12,2,13,"white");poly("white",-6,-9,0,-6,6,-9,0,-3)
+ ctx.rotate(Math.PI/3)
+ }
+ ctx.restore()
+}
+function draw(){
+ $("size").textContent=size+" cm";$("dist").textContent=Math.round(dist)+" m";$("time").textContent=Math.ceil(time)+" 秒"
+ const sky=ctx.createLinearGradient(0,0,0,160);sky.addColorStop(0,"#70b7dd");sky.addColorStop(1,"#ffebda")
+ rect(0,0,360,450,sky);oval(265,54,25,25,"#fff5c9")
+ for(const [a,b] of [[70,28],[295,68],[185,46],[-10,70]]){
+ poly("#a0bed9",a-112,158,a,b,a+120,158)
+ poly("#7fa3c8",a,b,a+120,158,a+22,158)
+ poly("#f2fcff",a-48,b+55,a,b,a+53,b+50,a+17,b+35,a+10,b+49,a-11,b+30)
+ }
+ oval(157,217,330,105,"#e6f5fe")
+ for(let i=0;i<19;i++)pine(i*23-20,139+Math.sin(i)*7,.38+i%4*.07)
+ rect(67,115,42,24,"#ad5740");rect(95,96,6,16,"#824537")
+ poly("#fff9ee",58,118,76,98,96,98,118,118)
+ rect(72,121,9,9,"#ffda84");rect(88,121,9,18,"#753e39")
+ for(let j=0;j<3;j++)oval(98+j*5,89-j*9,5+j,4+j,"#ffffffaf")
+ rect(0,141,360,310,"#c9e3f4")
+ poly("#f5fbff",125,141,235,141,403,450,-43,450)
+ for(let j=0;j<60;j++){
+ const y=(j*57+dist*22)%309+141
+ oval(j*127%360,y,1+j%5,1,"#8cbddd55")
+ }
+ for(let j=0;j<5;j++){
+ const y=150+(j*77+dist*22)%385,w=68+(y-150)*.45
+ pine(180-w,y,(y-80)/230);pine(180+w,y+22,(y-60)/235)
+ }
+ const a=180+x*98,r=Math.min(47,16+size*.29)
+ for(const o of objects){
+ if(o.hit||o.y<127)continue
+ const s=(o.y-100)/335+.29,b=180+o.l*(32+(o.y-140)*.305)
+ if(!o.k)crystal(b,o.y,s)
+ else if(o.k===1)pine(b,o.y,s)
+ else{
+ ctx.save();ctx.translate(b,o.y);ctx.scale(s,s);oval(2,6,26,6,"#bdd0df")
+ poly("#596582",-23,5,-18,-12,0,-23,17,-18,23,4,1,8)
+ poly("#9faec1",-22,2,-17,-13,0,-23,7,-7)
+ poly("white",-19,-12,0,-25,17,-18,9,-13,-2,-16)
+ ctx.restore()
+ }
+ }
+ oval(a+5,357+r*.8,r*1.14,r*.33,"#abcbe2")
+ const snow=ctx.createRadialGradient(a-9,345,2,a,357,r)
+ snow.addColorStop(0,"white");snow.addColorStop(.68,"#f3fcff");snow.addColorStop(1,"#92bfdf")
+ oval(a,357,r,r,snow)
+ ctx.save();ctx.translate(a,357);ctx.rotate(dist*.6+x*2)
+ for(let i=0;i<7;i++)oval(Math.cos(i)*r*.67,Math.sin(i)*r*.6,2,1.5,"#a3cfe7")
+ ctx.restore()
+ if(flash>0){ctx.fillStyle=delta>0?"#106487":"#a6361d";ctx.font="bold 20px sans-serif";ctx.textAlign="center";ctx.fillText((delta>0?"+":"")+delta+" cm",a,297+flash*20)}
+ for(let i=0;i<70;i++)oval(i*193%360,(i*i*13+dist*6)%450,i%3*.6+.5,i%3*.6+.5,"#ffffffce")
+}
+function loop(t){
+ const dt=Math.min(.05,Math.max(0,(t-lastT)/1000));lastT=t
+ if(running&&!document.hidden){update(dt);draw()}
+ requestAnimationFrame(loop)
+}
+reset(false);requestAnimationFrame(loop)
+</script></body></html>

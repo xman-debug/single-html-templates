@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星空観測ログ</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:480px;padding:0 18px calc(28px + env(safe-area-inset-bottom));font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;min-width:44px;border:0;border-radius:12px}button{cursor:pointer;background:transparent;font-weight:bold;touch-action:manipulation}button:active{transform:translateY(2px)}button:disabled{opacity:.45}input,select,textarea{display:block;font-size:16px;width:100%;min-width:0;padding:8px}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:.05em}h2{font-size:17px}small,label,#status{font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{width:100%}#status{text-align:center;margin:8px auto}svg{vertical-align:middle}
+html{background:#0d1127;color:#f2f3ff;color-scheme:dark}body{background:radial-gradient(ellipse at 70% 12%,#283a74,transparent 45%)}header{position:relative;padding:34px 0 22px}header svg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}header div{position:relative}h1{font: bold 25px serif;margin-bottom:12px}strong{font-size:27px;color:#ffe5a5}form{background:#151d3bdd;border:1px solid #43517b;border-radius:22px;padding:16px;box-shadow:0 12px 40px #0003}
+input,textarea{background:#0c132d;border:1px solid #43517b;margin-top:5px;color:white;appearance:none}
+.grid{grid-template-columns: minmax(0,1.6fr) minmax(0,1fr)}label{min-width:0}fieldset{border:none;padding:0;margin:16px 0;min-width:0}legend{font-size:13px;margin-bottom:6px}
+#stars{display:flex;flex-wrap:wrap;gap:6px}#stars label{flex:1 1 28%;position:relative}#stars input{position:absolute;opacity:0;margin:0}span{display:grid;place-items:center;border-radius:10px;min-height:44px;border:1px solid #48547a;color:#dce3ff}input:checked+span{background:#383666;border-color:#c2b9ff;color:white;box-shadow:inset 0 0 12px #b198ff44}input:checked+span:before{content:"✦";position:absolute;top:0;right:4px;color:#ffe49b}input:focus-visible+span{outline:2px solid}
+button{background:#c5c6ff;color:#131b41;margin-top:12px;box-shadow:0 2px 18px #867bff46}h2{margin:22px 0 10px}article{border-left:1px solid #6876a5;padding:0 0 16px 18px;margin-left:6px;position:relative}article:before{content:"";position:absolute;left:-5px;top:7px;background:#ffdf9d;width:9px;height:9px;border-radius:50%;box-shadow:0 0 12px #ffd768}small,p{color:#bcc9ef}article p{white-space:pre-wrap}
+</style></head><body><main>
+<header><svg viewBox="0 0 378 135" aria-hidden="true"><defs><radialGradient id="halo"><stop stop-color="#ffedaa" stop-opacity=".4"/><stop offset="1" stop-color="#ffefbd" stop-opacity="0"/></radialGradient></defs><circle cx="313" cy="60" r="65" fill="url(#halo)"/><path fill="#ffe8b2" d="M326 31A32 32 0 1 0 343 72A32 32 0 0 1 326 31"/><path stroke="#aebaff" fill="none" d="M159 100L202 68L214 90L247 44L253 73"/><g id="dots" fill="white"></g></svg><div><h1>星空観測ログ</h1>観測回数　<strong></strong> 回</div></header>
+<form><div class="grid"><label>観測日<input type="date" required></label><label>月齢（日）<input type="number" step="0.1" min="0" max="29.9" required inputmode="decimal" placeholder="例  6.5"></label></div>
+<fieldset><legend>見えた星座</legend><div id="stars"></div></fieldset>
+<label>一言メモ<textarea rows="2" maxlength="240" placeholder="風が止んで、星がよく見えた。"></textarea></label>
+<button class="full" type="submit">✧　観測を記録する</button></form>
+<h2>これまでの観測</h2><div id="logs"></div>
+<p id="status" role="status"></p><script>
+const $=s=>document.querySelector(s)
+/* WebParts storage */
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+let store,data
+function init(key,seed,validate=Array.isArray){
+ store=createStore(key+":1",seed,{delay:null,validate,onError:()=>$("#status").textContent="端末に保存できません。画面内のみで利用中"})
+ data=store.get()
+}
+function save(){store.set(data);if(store.flush())$("#status").textContent="この端末に保存しました"}
+const f=$("form")
+for(const [x,y,r] of [[159,100,3],[202,68,3],[214,90,2],[247,44,3],[253,73,2],...Array.from({length:70},(_,i)=>[i*137%377,i*i*31%135,i%3*.36+.35])]){
+ const c=document.createElementNS("http://www.w3.org/2000/svg","circle")
+ c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",r);$("#dots").append(c)
+}
+for(const name of "オリオン おおいぬ ふたご おおぐま カシオペヤ はくちょう こと さそり しし".split(" ")){
+ const l=document.createElement("label"),i=document.createElement("input"),s=document.createElement("span")
+ i.type="checkbox";i.value=name+"座";s.textContent=i.value;l.append(i,s);$("#stars").append(l)
+}
+const now=new Date()
+f[0].defaultValue=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
+init("hoshizora",[["2026-01-12","8.2",["オリオン座","ふたご座"],"橋の上。川面にも星が揺れていた。"]])
+function render(){
+ $("strong").textContent=data.length
+ $("#logs").replaceChildren(...data.map(([day,age,stars,memo])=>{
+ const a=document.createElement("article")
+ for(const [tag,t] of [["small",day+"　月齢 "+age],["div",stars.join(" ・ ")||"星座の記録なし"],["p",memo]]){
+ const el=document.createElement(tag);el.textContent=t;a.append(el)}
+ return a
+ }))
+}
+f.onsubmit=e=>{e.preventDefault();data.unshift([f[0].value,f[1].value,Array.from(f.querySelectorAll(":checked"),i=>i.value),$("textarea").value]);data.sort((a,b)=>b[0].localeCompare(a[0]));save();render();f.reset()}
+render()
+</script></main></body></html>

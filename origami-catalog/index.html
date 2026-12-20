@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>折り紙図鑑</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.04em}
+button,input,select{font:inherit;color:inherit;min-width:44px;min-height:46px;margin:0;touch-action:manipulation}
+button{cursor:pointer;background:none;border:none;padding:0 8px;font-weight:bold}
+button:active{transform:translateY(2px)}button:disabled{opacity:.42}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small,#status{font-size:13px}#status{text-align:center;margin-top:18px}
+svg{display:block;max-width:100%}
+@media(max-width:370px){main{padding-inline:12px}h1{font-size:22px}}
+
+body{background:#fff4d9 radial-gradient(#dfceaa 1px,transparent 1px) 0 0/15px 15px;color:#322841}
+header{background:#ffce50;padding:14px 16px;border:2px solid;box-shadow:4px 5px;border-radius:3px;transform:rotate(-1deg);margin:4px 0 20px}
+b{font-size:32px}
+#track{background:white;height:13px;border:2px solid;margin:10px 0}
+#bar{background:#087565;height:100%;width:0}
+section{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+button{position:relative;padding:13px 2px 10px;font-size:17px;background:#fffefa;border:2px solid;border-radius:3px;box-shadow:3px 4px}
+button:before{content:"";position:absolute;top:8px;right:8px;width:20px;height:20px;line-height:20px;border:2px solid;border-radius:50%}
+button[aria-pressed=true]{background:#cbf5df}
+button[aria-pressed=true]:before{content:"✓";background:#086957;color:white}
+svg{width:96px;margin:4px auto;filter:drop-shadow(2px 4px 0 #42294221)}
+small{display:block;font-weight:600}
+</style></head><body><main><header><div class="row"><h1>折り紙図鑑</h1><b id="rate" aria-live="polite">0%</b></div><div id="track"><div id="bar"></div></div><div class="row"><strong id="count"></strong><small>折れたらタップ！</small></div></header><section aria-label="作品一覧"><button type="button" id="c0" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#f35c62" d="M10 17L31 28 50 5 69 28 90 17 75 60H25Z"/><path fill="#241640" opacity=".24" d="M10 17L75 60H25ZM90 17L46 60H75Z"/></svg>チューリップ<small>初級　・　3分</small></button><button type="button" id="c1" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#5589e2" d="M3 27L97 4 60 65 43 44 28 57 27 37Z"/><path fill="#241640" opacity=".24" d="M27 37L97 4 43 44 28 57Z"/></svg>紙ひこうき<small>初級　・　2分</small></button><button type="button" id="c2" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#ffab35" d="M7 5L39 23H61L93 5 79 46 50 65 21 46Z"/><path fill="#241640" opacity=".24" d="M7 5L39 23 21 46ZM93 5L61 23 79 46Z"/></svg>きつね<small>初級　・　4分</small></button><button type="button" id="c3" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#28bfa8" d="M3 36H23L50 6 77 36H97L72 61H28Z"/><path fill="#241640" opacity=".24" d="M3 36H97L28 61ZM50 6V36H77Z"/></svg>小舟<small>中級　・　6分</small></button><button type="button" id="c4" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#a77add" d="M5 6L50 28 95 6 80 35 86 57 50 48 14 57 20 35Z"/><path fill="#241640" opacity=".24" d="M20 35L50 28 80 35 50 48Z"/></svg>ちょうちょ<small>中級　・　8分</small></button><button type="button" id="c5" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#36add2" d="M4 59L22 33 11 6 36 20 50 5 64 20 89 6 78 33 96 59Z"/><path fill="#241640" opacity=".24" d="M4 59L50 37 96 59ZM11 6L50 37 22 33ZM89 6L50 37 78 33Z"/></svg>かぶと<small>中級　・　7分</small></button><button type="button" id="c6" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#ed5353" d="M2 26L13 12 36 37 20 4 56 29 98 8 70 46 40 62 13 20Z"/><path fill="#241640" opacity=".24" d="M36 37L56 29 98 8 40 62ZM20 4L56 29 36 37Z"/></svg>折り鶴<small>上級　・　12分</small></button><button type="button" id="c7" aria-pressed="false"><svg viewBox="0 0 100 70" aria-hidden="true"><path fill="#ee73a6" d="M8 17L28 4 50 17 72 4 92 17V32L50 66 8 32Z"/><path fill="#241640" opacity=".24" d="M8 32L50 17V66ZM50 17L72 4 92 17Z"/></svg>ハート<small>初級　・　4分</small></button></section><p id="status" role="status">この端末に自動保存</p></main><script>
+"use strict"
+const $=id=>document.getElementById(id)
+// WebParts createStore
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+const fail=()=>{$('status').textContent="保存できません。この画面でのみ記録します"}
+const db=createStore("item4-origami.v1",[],{delay:null,onError:fail})
+const data=db.get()
+function save(){ db.set(data)
+ if(db.flush()) $('status').textContent="端末に保存しました"
+}
+
+const cards=[...document.querySelectorAll('button')]
+function draw(){
+ const n=data.filter(Boolean).length
+ const rate=Math.round(100*n/cards.length)+'%'
+ $('count').textContent=n+' / '+cards.length+' 作品'
+ $('rate').textContent=rate
+ $('bar').style.width=rate
+ cards.forEach((card,i)=>card.setAttribute('aria-pressed',String(!!data[i])))
+}
+cards.forEach((card,i)=>{card.onclick=()=>{data[i]=!data[i];save();draw()}})
+draw()
+</script></body></html>

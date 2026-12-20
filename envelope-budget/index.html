@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>封筒予算帳</title>
+<style>
+.neu{background:var(--bg);border:0;border-radius:12px;box-shadow:6px 6px 13px var(--shade),-5px -5px 12px #fff;padding:10px}
+.neu:active{box-shadow:inset 4px 4px 9px var(--shade),inset -4px -4px 9px white}
+:root{--bg:#edf2f6;--shade:#cdd8e1;--ink:#21374a;--muted:#526979;--green:#087565;--in:inset 3px 3px 6px #c5d1db,inset -3px -3px 6px white;--bottom:max(14px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main,footer,dialog{width:min(100%,520px);margin:auto;padding:0 21px}
+main{padding-top:max(14px,env(safe-area-inset-top));padding-bottom:calc(106px + var(--bottom))}
+h1,h2,p{margin:0}h1{font-size:22px;letter-spacing:.04em}h2{font-size:18px}
+button,input,select{font:inherit;color:inherit;border:0;background:transparent;min-height:44px;border-radius:14px}
+button{cursor:pointer;touch-action:manipulation;font-weight:650;padding:0;display:flex;align-items:center;justify-content:center;gap:8px}
+button:active{transform:translateY(1px);box-shadow:var(--in)}
+svg{display:block;flex:none}
+.line,header,.heading,footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:16px}h1{display:flex;align-items:center;gap:10px}
+.round{border-radius:50%;width:44px;flex:none}
+.panel{border-radius:24px;padding:16px 20px;box-shadow:8px 9px 20px #cbd6df,-7px -7px 16px white;border:1px solid #ffffff85}
+.hero{position:relative}
+.art{width:37%;position:absolute;right:3%;top:5%;filter:drop-shadow(2px 6px 4px #335d6226)}
+.caption{color:var(--muted);font-weight:600;font-size:15px}
+#total{font-size:clamp(32px,10.6vw,49px);font-weight:750;letter-spacing:-.04em;line-height:1.35;margin:3px 0 17px;position:relative}
+#total.wide{font-size:clamp(22px,7vw,32px)}
+.wide+.art{display:none}
+.unit{font-size:.55em;margin-left:4px;letter-spacing:0}
+.track{display:block;box-shadow:inset 2px 2px 4px #bac9d4,inset -2px -2px 3px white;border-radius:10px;height:9px;overflow:hidden;background:#e1e9ef}
+.fill{display:block;height:100%;border-radius:inherit;background:var(--tone,#28aa95);box-shadow:inset 0 2px 2px #ffffff55}
+.stats{margin-top:13px;font-size:13px;color:var(--muted);gap:4px;flex-wrap:wrap}
+.stats strong{font-size:17px;color:var(--ink);margin-left:6px}
+.heading{margin:13px 2px 7px}
+.link{color:var(--green);font-size:14px}
+#list{display:grid;gap:13px}
+.row{width:100%;border-radius:19px;padding:9px 13px 9px 15px;gap:14px;text-align:left}
+.details{flex:1;min-width:0}
+.money{font-size:21px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.row .track{height:6px;margin-top:6px}
+.row .line{flex-wrap:wrap;gap:0 6px}
+.small{font-size:13px;color:var(--muted);font-weight:500}
+.row .small{margin-top:5px;display:block}
+.bad,#error,.danger{color:#af382b}
+footer{position:fixed;bottom:0;left:0;right:0;background:var(--bg);padding-top:12px;padding-bottom:var(--bottom);box-shadow:0 -8px 15px var(--bg);gap:16px}
+footer button{height:55px;border-radius:18px!important;flex:1}
+.primary{background:#087d6d;color:white;box-shadow:5px 6px 12px #b4c6cd,-4px -4px 10px white,inset 0 2px 3px #ffffff45;border-radius:16px;font-size:17px;min-height:52px}
+.primary:active{box-shadow:inset 3px 4px 9px #004841}
+footer .primary{flex:1.65}
+body:has(dialog[open]){overflow:hidden}
+dialog{border:0;max-width:100%;max-height:90dvh;margin:auto auto 0;background:var(--bg);color:inherit;border-radius:26px 26px 0 0;padding:20px 22px calc(20px + var(--bottom));overscroll-behavior:contain}
+dialog::backdrop{background:#142c4170}
+#content,.stack,form{display:grid;gap:17px;min-width:0}
+#content{margin-top:18px}
+input,select{width:100%;min-width:0;padding:13px;box-shadow:var(--in);background:var(--bg);display:block;margin-top:6px}
+label{font-size:15px;font-weight:600}
+input,select{font-size:17px}
+label.line input{width:60%;text-align:right}
+.entry{border-bottom:1px solid var(--shade);padding:12px 0;overflow-wrap:anywhere}
+.entry div{min-width:0}.entry button{min-width:48px}
+#error:empty,#warning:empty{display:none}
+#warning{margin:14px 0;font-size:14px}
+#toast{position:fixed;bottom:calc(82px + var(--bottom));width:max-content;max-width:90%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:15px;pointer-events:none}
+#toast:empty{display:none}
+@media(max-width:370px){main,footer{padding-inline:14px}.panel{padding:15px}.row{gap:8px;padding:12px 9px}.money{font-size:18px}.stats strong{font-size:15px}.art{width:33%}.row svg:first-child{width:44px}footer{gap:9px}footer button{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><h1><svg width="31" height="29" viewBox="0 0 32 29" aria-hidden="true"><rect x="4" y="2" width="23" height="18" rx="4" fill="#74bdb0" transform="rotate(-10 15 11)"/><rect x="1" y="6" width="30" height="22" rx="5" fill="#087565"/><path d="M3 9 14 17Q16 19 18 17L29 9" stroke="white" stroke-width="2" fill="none"/></svg>封筒予算帳</h1>
+<button type="button" id="settings" class="round neu" aria-label="設定"></button></header>
+<div id="warning" class="bad" role="alert"></div>
+<section class="panel hero">
+<h2 class="caption">全体の残額</h2>
+<div id="total"><span id="balance"></span><span class="unit">円</span></div>
+<svg class="art" viewBox="0 0 150 110" aria-hidden="true">
+<defs>
+<linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#a0e4d5"/><stop offset="1" stop-color="#42ab9b"/></linearGradient>
+<linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#fff0a9"/><stop offset="1" stop-color="#edaa43"/></linearGradient>
+</defs>
+<g transform="rotate(-9 72 60)">
+<path d="M17 42 64 9Q70 4 77 9L123 42V88Q123 96 115 96H25Q17 96 17 88Z" fill="#2c9082"/>
+<rect x="33" y="23" width="83" height="55" rx="6" fill="#c2deda" transform="rotate(16 74 50)"/>
+<g transform="rotate(5 72 50)"><rect x="29" y="22" width="84" height="55" rx="6" fill="#fffdf5"/><path d="M41 34H74M41 42H91" stroke="#bcd6d1" stroke-width="4" stroke-linecap="round"/></g>
+<path d="M17 41 70 72 123 41V89Q123 96 116 96H24Q17 96 17 89Z" fill="url(#paper)"/>
+<path d="M18 92 62 62Q70 57 78 62L122 92Q120 97 115 97H25Q20 97 18 92" fill="#247a7040"/>
+<path d="M18 93 62 65Q70 60 78 65L122 93Q120 97 115 97H25Q20 97 18 93" fill="url(#paper)" stroke="#a2e2d4"/>
+</g>
+<circle cx="116" cy="82" r="22" fill="#ce8835"/><circle cx="115" cy="79" r="22" fill="url(#gold)"/><circle cx="115" cy="79" r="18" fill="none" stroke="#db9a3c" stroke-width="1.5"/>
+<path d="M108 70 115 79 122 70M115 79V90M109 79H121M109 84H121" stroke="#ad6c21" stroke-width="3" fill="none" stroke-linecap="round"/>
+</svg>
+<div id="bar"></div>
+<div class="line stats"><span>予算<strong id="budget"></strong></span><span>支出<strong id="spent"></strong></span></div>
+</section>
+<div class="heading"><h2>封筒一覧</h2><button type="button" id="edit" class="link">予算を変更</button></div>
+<div id="list"></div>
+</main>
+<footer><button type="button" class="neu" id="history">履歴</button><button type="button" class="primary" id="add">支出を記入</button></footer>
+<div id="toast" role="status"></div>
+<dialog aria-labelledby="title"><div class="line"><h2 id="title">封筒予算帳</h2><button type="button" class="neu round" id="close" aria-label="閉じる"></button></div><div id="content"></div></dialog>
+<script>
+'use strict';
+// web-parts の保存部品
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+
+const $=id=>document.getElementById(id);
+const names=['食費','日用品','交通費','趣味・娯楽'];
+const colors=['#25a994','#548ed1','#dc9040','#9275c9'];
+const sample={limits:[40000,15000,10000,15000],items:[
+ [0,3200,'野菜と果物'],[2,2300,'電車代'],[1,4600,'洗剤とタオル'],[3,3600,'映画'],[0,12400,'食材のまとめ買い'],[2,4000,'交通カード'],[0,6800,'外食']]};
+const validBook=b=>b && Array.isArray(b.limits)&&b.limits.length===names.length&&
+ b.limits.every(n=>Number.isInteger(n)&&n>=0&&n<=99999999)&&Array.isArray(b.items)&&
+ b.items.every(a=>Array.isArray(a)&&Number.isInteger(a[0])&&a[0]>=0&&a[0]<names.length&&Number.isInteger(a[1])&&a[1]>0&&a[1]<=99999999&&typeof a[2]==='string');
+let unreadable=false;
+const store=createStore('envelope-ledger.v1',{book:sample,backup:null},{
+ delay:null,validate:s=>s&&validBook(s.book)&&(s.backup===null||validBook(s.backup)),
+ onError:()=>{unreadable=true}
+});
+let state=store.get(),timer;
+const readFailed=unreadable;
+if(readFailed)$('warning').textContent='保存データを読めません。見本を表示しています。変更はこの画面だけに反映されます。';
+const yen=n=>n.toLocaleString('ja-JP')+'円';
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const used=i=>sum(state.book.items.filter(a=>a[0]===i).map(a=>a[1]));
+const icon=(path,size=22)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"><path d="${path}"/></svg>`;
+$('settings').insertAdjacentHTML('afterbegin',icon('M4 6h16M4 12h16M4 18h16 M9 4v4M15 10v4M9 16v4'));
+$('close').insertAdjacentHTML('afterbegin',icon('M6 6l12 12M6 18L18 6'));
+$('edit').insertAdjacentHTML('afterbegin',icon('M4 20l1-5L17 3l4 4L9 19zM14 6l4 4',17));
+$('history').insertAdjacentHTML('afterbegin',icon('M3 4v5h5M3 9a9 9 0 1 1 0 6M12 7v5l3 2'));
+$('add').insertAdjacentHTML('afterbegin',icon('M4 12h16M12 4v16'));
+function envelope(color){
+ return `<svg width="52" height="46" viewBox="0 0 52 46" aria-hidden="true" style="filter:drop-shadow(1px 3px 2px #22334426)">
+ <rect y="5" width="52" height="37" rx="7" fill="${color}"/>
+ <path d="M2 39 21 22H31L50 39Q49 42 44 42H8Q3 42 2 39" fill="#ffffff26"/>
+ <path d="M0 12 22 28Q26 31 30 28L52 12V10H0" fill="#0002"/>
+ <path d="M0 10Q1 5 7 5H45Q51 5 52 10L30 25Q26 28 22 25Z" fill="#ffffff52"/>
+ <circle cx="26" cy="25" r="4" fill="#fffcf2"/></svg>`;
+}
+function gauge(left,limit){
+ const pct=limit?Math.max(0,left/limit*100):0;
+ return `<span class="track"><span class="fill" style="width:${pct}%"></span></span>`;
+}
+function render(){
+ const {limits,items}=state.book;
+ const budget=sum(limits), spent=sum(items.map(a=>a[1])),left=budget-spent;
+ $('budget').textContent=yen(budget);
+ $('spent').textContent=yen(spent);
+ $('total').className=(left<0?'bad ':'')+(Math.abs(left)>999999||left< -99999?'wide':'');
+ $('balance').textContent=left.toLocaleString('ja-JP');
+ $('bar').replaceChildren();
+ $('bar').insertAdjacentHTML('afterbegin',gauge(left,budget));
+ $('list').replaceChildren();
+ names.forEach((name,i)=>{
+  const rest=limits[i]-used(i), row=document.createElement('button');
+  row.className='row neu';
+  row.style.setProperty('--tone',colors[i]);
+  row.insertAdjacentHTML('afterbegin',envelope(colors[i])+`<span class="details">
+   <span class="line"><b>${name}</b><span class="money ${rest<0?'bad':''}">${yen(rest)}</span></span>
+   ${gauge(rest,limits[i])}<span class="small">${rest<0?'<b class="bad">予算超過　</b>':''}予算 ${yen(limits[i])}</span>
+  </span>`+icon('M9 6l6 6-6 6',17));
+  row.onclick=()=>historyView(i);
+  $('list').append(row);
+ });
+}
+const dialog=document.querySelector('dialog'),content=$('content');
+$('close').onclick=()=>dialog.close();
+function show(title,html){
+ $('title').textContent=title;
+ // 固定の画面部品と検証済みの数値のみ。メモは textContent で表示する。
+ content.replaceChildren();
+ content.insertAdjacentHTML('afterbegin',html);
+ $('toast').textContent='';
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+}
+function commit(book,message,backup=false){
+ state={book,backup:backup?state.book:state.backup};
+ store.set(state);
+ const saved=!readFailed&&store.flush();
+ if(!readFailed)$('warning').textContent=saved?'':'端末に保存できません。変更はこの画面だけに反映されています。';
+ dialog.close();
+ render();
+ clearTimeout(timer);
+ $('toast').textContent=message+(saved?'':'（未保存）');
+ timer=setTimeout(()=>$('toast').textContent='',2600);
+}
+function amount(input,min){
+ const raw=input.value.trim().normalize('NFKC');
+ if(/^\d+$/.test(raw)&&Number(raw)>=min&&Number(raw)<=99999999)return Number(raw);
+ $('error').textContent='金額は'+min+'〜99,999,999円の整数で、数字だけを入力してください。';
+ input.focus();
+ return null;
+}
+const submit=text=>`<p id="error" role="alert"></p><button type="submit" class="primary">${text}</button>`;
+function add(i=0){
+ show('支出を記入',`<form><label>封筒<select id="choice">${names.map((n,k)=>`<option value="${k}">${n}</option>`).join('')}</select></label>
+ <label>金額（円）<input id="amount" inputmode="numeric" placeholder="0" autocomplete="off"></label>
+ <label>メモ（任意）<input id="memo" maxlength="80" placeholder="例　野菜と果物"></label>${submit('記録する')}</form>`);
+ $('choice').value=i;
+ content.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  const n=amount($('amount'),1);
+  if(n===null)return;
+  const book=store.get().book,k=Number($('choice').value);
+  book.items.unshift([k,n,$('memo').value.trim()]);
+  commit(book,names[k]+'に'+yen(n)+'を記録しました');
+ };
+}
+$('add').onclick=()=>add();
+$('edit').onclick=()=>{
+ show('予算を変更',`<form>${names.map((n,i)=>`<label class="line">${n}<input inputmode="numeric" id="limit${i}" value="${state.book.limits[i]}">円</label>`).join('')}${submit('変更を保存')}</form>`);
+ content.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  const book=store.get().book;
+  for(let i=0;i<names.length;i++){
+   const n=amount($('limit'+i),0);
+   if(n===null)return;
+   book.limits[i]=n;
+  }
+  commit(book,'予算を変更しました');
+ };
+};
+function confirmChange(title,description,label,action){
+ show(title,'<p id="description"></p><p class="small">操作直前の帳簿を1件分、設定から復元できます。前の控えは置き換わります。</p><button type="button" id="confirm" class="neu danger">'+label+'</button><button type="button" id="back">やめる</button>');
+ $('description').textContent=description;
+ $('confirm').onclick=action;
+ $('back').onclick=()=>dialog.close();
+}
+function historyView(i){
+ const all=i===undefined;
+ show(all?'支出履歴':names[i],(all?'':'<p>残額 '+yen(state.book.limits[i]-used(i))+'　支出 '+yen(used(i))+'</p><button type="button" id="here" class="primary">この封筒に記入</button>')+'<div id="entries"></div>');
+ if(!all)$('here').onclick=()=>add(i);
+ state.book.items.forEach(([k,n,memo],index)=>{
+  if(!all&&i!==k)return;
+  const div=document.createElement('div');
+  div.className='entry line';
+  div.insertAdjacentHTML('afterbegin',`<div><b>${names[k]}　${yen(n)}</b><p class="small"></p></div><button type="button" class="danger">取消</button>`);
+  div.querySelector('p').textContent=memo;
+  div.querySelector('button').onclick=()=>confirmChange('支出を取り消しますか？',names[k]+'の残額に'+yen(n)+'を戻します。','取り消す',()=>{
+   const book=store.get().book;
+   book.items.splice(index,1);
+   commit(book,'支出を取り消しました',true);
+  });
+  $('entries').append(div);
+ });
+ if(!$('entries').childElementCount)$('entries').textContent='支出の記録はありません。';
+}
+$('history').onclick=()=>historyView();
+$('settings').onclick=()=>{
+ show('設定','<p>金額とバーは残額を表します。封筒を押すと内訳を確認できます。</p><p class="small">保存先はこのブラウザの端末内ストレージです。</p>'+
+ (state.backup?'<button type="button" class="neu" id="restore">直前の控えを復元</button>':'')+
+ '<button type="button" class="danger" id="reset">見本データにリセット</button>');
+ $('reset').onclick=()=>confirmChange('見本に戻しますか？','全封筒の予算と支出を見本に置き換えます。','リセットする',()=>commit(sample,'見本に戻しました',true));
+ if(state.backup)$('restore').onclick=()=>confirmChange('控えを復元しますか？','現在の予算と支出を控えの内容に置き換えます。','復元する',()=>commit(state.backup,'控えを復元しました',true));
+};
+render();
+</script>
+</body>
+</html>

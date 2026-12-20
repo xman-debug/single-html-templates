@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>朝市の値札帳</title><style>
+*{box-sizing:border-box}body{margin:auto;max-width:480px;padding:0 18px calc(28px + env(safe-area-inset-bottom));font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;min-width:44px;border:0;border-radius:12px}button{cursor:pointer;background:transparent;font-weight:bold;touch-action:manipulation}button:active{transform:translateY(2px)}button:disabled{opacity:.45}input,select,textarea{display:block;font-size:16px;width:100%;min-width:0;padding:8px}h1,h2,p{margin:0}h1{font-size:25px;letter-spacing:.05em}h2{font-size:17px}small,label,#status{font-size:13px}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{width:100%}#status{text-align:center;margin:8px auto}svg{vertical-align:middle}
+html{background:#fff4d6;color:#302a20}body:before{content:"";display:block;margin:0 -18px 18px;height:31px;background:repeating-linear-gradient(90deg,#e95338 0 34px,#fffdf0 34px 68px);mask:radial-gradient(17px at 50% 14px,black 98%,transparent) 0 0/34px 31px}
+header{margin-bottom:16px}.stamp{background:#bf3620;color:white;padding:5px 10px;transform:rotate(5deg);font-weight:bold}
+section,.product,form{background:#fffdf5;border:2px solid;border-radius:14px;box-shadow:3px 4px #302a20;padding:12px;margin-bottom:14px}
+section{background:#ffd344;padding:15px 18px;position:relative}section:before,section:after{content:"";position:absolute;width:45px;height:13px;background:#89b695bb;transform:rotate(-15deg);top:-6px;left:6px}section:after{left:auto;right:6px;transform:rotate(14deg)}
+strong{display:block;font-size:29px}section div+div{border-left:2px dashed;padding-left:10%}
+.product{display:grid;grid-template-columns:46px 1fr auto;align-items:center;gap:9px;padding:9px}.product button,.add{background:#fff4d6;border:2px solid;border-radius:50%;font-size:22px}.product button:last-child,.add{background:#127154;color:white;border-color:#302a20}b{font-size:17px}.add{font-size:15px;border-radius:12px}.qty{display:flex;align-items:center;gap:3px}.qty b{min-width:28px;text-align:center}input{border:1px solid;margin:4px 0 10px}footer button{color:#91402e}h2{margin:21px 0 10px}#list.edit .qty{display:none}#list:not(.edit) .del{display:none}.product .del{font-size:14px;border-radius:8px;background:#ae3921}
+@media(max-width:369px){.product{grid-template-columns:1fr auto}.product svg{display:none}strong{font-size:23px}}
+</style></head><body><main>
+<header class="row"><h1>朝市の値札帳</h1><span class="stamp">畑の直売所</span></header>
+<section class="row"><div>売上合計<strong id="total"></strong></div><div>残り個数<strong id="left"></strong></div></section>
+<h2 class="row">今日の品物 <small>−　売れた数　＋</small></h2>
+<div id="list"></div>
+<button type="button" class="add full" id="open">＋　品目を追加</button>
+<form hidden><label>品目名<input type="text" maxlength="24" required pattern=".*\S.*"></label><div class="grid"><label>単価（円）<input type="number" min="1" max="99999" required inputmode="numeric"></label><label>入荷数（個）<input type="number" min="1" max="999" required inputmode="numeric"></label></div><button type="submit" class="add full">値札を作る</button></form>
+<dialog aria-label="削除確認"><p id="question"></p><div class="row"><button type="button" id="no">戻る</button><button type="button" id="yes">消す</button></div></dialog>
+<footer class="row"><button type="button" id="edit">品目を削除</button><button type="button" id="clear">全消し</button></footer>
+<p id="status" role="status"></p><script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+/* WebParts storage */
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+let store,data
+function init(key,seed,validate=Array.isArray){
+ store=createStore(key+":1",seed,{delay:null,validate,onError:()=>$("#status").textContent="端末に保存できません。画面内のみで利用中"})
+ data=store.get()
+}
+function save(){store.set(data);if(store.flush())$("#status").textContent="この端末に保存しました"}
+init("asaichi",[["トマト",180,20,6],["きゅうり",90,18,4],["にんじん",120,15,3],["なす",150,12,2]])
+const icons={"トマト":'<path fill="#ed5237" d="M4 23 Q4 8 24 12 Q45 7 45 25 Q41 47 23 44 Q3 43 4 23"/> <path fill="#286b39" d="M22 12L20 3H26V11L39 8L30 16L35 23L23 18L12 21L17 15L9 10Z"/>',"きゅうり":'<path stroke="#35824b" stroke-width="16" stroke-linecap="round" fill="none" d="M10 37Q29 30 37 10"/><path stroke="#c6da64" stroke-width="3" stroke-dasharray="3 5" fill="none" d="M9 35Q29 26 35 9"/>',"にんじん":'<path fill="#f88122" d="M3 46L19 12Q40 10 38 26Z"/><path fill="#41843a" d="M30 17L28 1L35 3L35 10L43 2L47 8L39 13L48 15L46 21Z"/>',"なす":'<path fill="#695088" d="M28 10Q5 15 6 32Q12 54 32 37L40 17Z"/><path fill="#34244f" d="M18 13L32 9L36 1L42 4L38 12L45 24L33 19L27 25L27 17Z"/>'}
+function render(){
+ $("#total").textContent="¥"+data.reduce((t,[,p,,n])=>t+p*n,0).toLocaleString()
+ $("#left").textContent=data.reduce((t,[,,q,n])=>t+q-n,0)+" 個"
+ $("#list").innerHTML=data.map(([name,p,q,n],i)=>`<div class="product"><svg viewBox="0 0 48 48">${!Object.prototype.hasOwnProperty.call(icons,name)?'<circle cx="24" cy="24" r="18" fill="#ffbe32"/>':icons[name]}</svg><div><b>${esc(name)}</b><br><small>¥${p} ・ 残${q-n}</small></div><div class="qty"><button type="button" aria-label="減らす" onclick="change(${i},-1)" ${n?'':'disabled'}>−</button><b>${n}</b><button type="button" aria-label="増やす" onclick="change(${i},1)" ${n===q?'disabled':''}>＋</button></div><button type="button" class="del" onclick="removeItem(${i})">削除</button></div>`).join("")||"<p>品目を追加してください。</p>"
+}
+window.change=function(i,d){data[i][3]+=d;save();render()}
+function ask(q,action){const d=$("dialog");$("#question").textContent=q;$("#no").onclick=()=>d.close();$("#yes").onclick=()=>{d.close();action()};d.showModal()}
+window.removeItem=function(i){ask(data[i][0]+"を削除しますか？",()=>{data.splice(i,1);save();render()})}
+const f=$("form")
+$("#edit").onclick=e=>e.target.textContent=$("#list").classList.toggle("edit")?"完了":"品目を削除"
+$("#clear").onclick=()=>{ask("すべての品目と売上を消しますか？",()=>{data=[];save();render()})}
+$("#open").onclick=e=>{f.hidden=!f.hidden;e.target.textContent=f.hidden?"＋　品目を追加":"閉じる";if(!f.hidden)f[0].focus()}
+f.onsubmit=e=>{e.preventDefault();data.push([f[0].value.trim(),+f[1].value,+f[2].value,0]);save();render();f.reset();$("#open").click();if($("#list.edit"))$("#edit").click()}
+render()
+</script></main></body></html>

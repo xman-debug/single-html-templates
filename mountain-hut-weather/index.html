@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>山小屋の天気板</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.04em}
+button,input,select{font:inherit;color:inherit;min-width:44px;min-height:46px;margin:0;touch-action:manipulation}
+button{cursor:pointer;background:none;border:none;padding:0 8px;font-weight:bold}
+button:active{transform:translateY(2px)}button:disabled{opacity:.42}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small,#status{font-size:13px}#status{text-align:center;margin-top:18px}
+svg{display:block;max-width:100%}
+@media(max-width:370px){main{padding-inline:12px}h1{font-size:22px}}
+
+body{background:#203831;color:#fcf1cf}
+header{border-top:4px solid #ffbb54;padding:10px 0}
+small,b{color:#ffcb75;letter-spacing:.06em}
+svg{background:#aec9b5;border:3px solid #132823;border-radius:7px;width:100%}
+section{color:#212c24;background:#f7cf78;padding:12px 16px;margin:12px 0 16px;border-left:7px solid #b35921}
+section[data-level="2"]{background:#ffae84}
+section[data-level="0"]{background:#bce0a4}
+h2{font-size:22px}
+p{font-size:14px}
+input{width:100%;accent-color:#ffbd58;display:block}
+label{background:repeating-linear-gradient(90deg,#96aa93 0 1px,transparent 1px 10px) bottom/100% 5px no-repeat;padding-bottom:6px}
+b{font:700 22px monospace}
+footer{margin-top:10px;padding-top:10px;border-top:1px solid #90a18b;font-size:13px}
+</style></head><body><main><header><small>▲　樅ノ沢小屋　／　標高 1,840 m</small><h1>山小屋の天気板</h1></header>
+<svg viewBox="0 0 360 124" aria-hidden="true">
+<path fill="#648577" d="M0 70L60 22 112 68 198 7 298 89 360 39V124H0Z"/>
+<path fill="#f8efd7" d="M145 45L198 7 251 51 207 34 198 45 176 30Z"/>
+<path fill="#35564a" d="M0 49L146 107 320 56 360 75V124H0Z"/>
+<path fill="#e9b365" d="M78 87L108 64 140 86V117H78Z"/>
+<path fill="#8d4026" d="M65 89L104 56H163L196 89H130L105 69 78 89Z"/>
+<path fill="#563e32" d="M130 89H187V117H130ZM97 93H112V117H97Z"/>
+<path stroke="#ffd280" stroke-width="10" d="M144 102h10m11 0h10"/>
+<path fill="#152f28" d="M0 124V105L65 111 209 113 288 98 276 98 300 43 324 98H310L360 104V124Z"/>
+<g id="drops" stroke="#10465c" stroke-width="2.5" stroke-linecap="round"><path d="M20 10l-4 9"/><path d="M41 10l-4 9"/><path d="M62 10l-4 9"/><path d="M83 10l-4 9"/><path d="M104 10l-4 9"/><path d="M125 10l-4 9"/><path d="M146 10l-4 9"/><path d="M167 10l-4 9"/><path d="M188 10l-4 9"/><path d="M209 10l-4 9"/><path d="M230 10l-4 9"/><path d="M251 10l-4 9"/><path d="M272 10l-4 9"/><path d="M293 10l-4 9"/><path d="M314 10l-4 9"/><path d="M335 10l-4 9"/><path d="M20 30l-4 9"/><path d="M41 30l-4 9"/><path d="M62 30l-4 9"/><path d="M83 30l-4 9"/><path d="M104 30l-4 9"/><path d="M125 30l-4 9"/><path d="M146 30l-4 9"/><path d="M167 30l-4 9"/><path d="M188 30l-4 9"/><path d="M209 30l-4 9"/><path d="M230 30l-4 9"/><path d="M251 30l-4 9"/><path d="M272 30l-4 9"/><path d="M293 30l-4 9"/><path d="M314 30l-4 9"/><path d="M335 30l-4 9"/><path d="M20 50l-4 9"/><path d="M41 50l-4 9"/><path d="M62 50l-4 9"/><path d="M83 50l-4 9"/><path d="M104 50l-4 9"/><path d="M125 50l-4 9"/><path d="M146 50l-4 9"/><path d="M167 50l-4 9"/><path d="M188 50l-4 9"/><path d="M209 50l-4 9"/><path d="M230 50l-4 9"/><path d="M251 50l-4 9"/><path d="M272 50l-4 9"/><path d="M293 50l-4 9"/><path d="M314 50l-4 9"/><path d="M335 50l-4 9"/><path d="M20 70l-4 9"/><path d="M41 70l-4 9"/><path d="M62 70l-4 9"/><path d="M83 70l-4 9"/><path d="M104 70l-4 9"/><path d="M125 70l-4 9"/><path d="M146 70l-4 9"/><path d="M167 70l-4 9"/><path d="M188 70l-4 9"/><path d="M209 70l-4 9"/><path d="M230 70l-4 9"/><path d="M251 70l-4 9"/><path d="M272 70l-4 9"/><path d="M293 70l-4 9"/><path d="M314 70l-4 9"/><path d="M335 70l-4 9"/></g></svg>
+<section id="panel" aria-live="polite"><h2 id="result">要注意・計画を再確認</h2><p id="note"></p></section><label for="temp" class="row">気温<b id="tempVal"></b></label><input type="range" id="temp" min="-20" max="40" value="12"><label for="wind" class="row">風速<b id="windVal"></b></label><input type="range" id="wind" min="0" max="30" value="5"><label for="rain" class="row">降水確率<b id="rainVal"></b></label><input type="range" id="rain" min="0" max="100" value="40"><footer>小屋の伝言　西の木道は補修中。迂回路は裏手から。<br>架空の判定です。実際の登山判断には使えません。</footer></main><script>
+"use strict"
+const $=id=>document.getElementById(id)
+
+function draw(){
+ const [t,w,r]=['temp','wind','rain'].map(k=>Number($(k).value))
+ $('tempVal').textContent=t+' °C'
+ $('windVal').textContent=w+' m/s'
+ $('rainVal').textContent=r+' %'
+ $('drops').setAttribute('opacity',(r/100)**2)
+ const level=t<=0||t>=32||w>=10||r>=70?2:t<8||t>=26||w>=6||r>=30?1:0
+ $('panel').dataset.level=level
+ $('result').textContent=['登山を検討可','要注意・計画を再確認','出発を見合わせる'][level]
+ const notes=[]
+ if(t<8)notes.push('冷え込みに注意。防寒着を確認。')
+ if(t>=26)notes.push('暑さに注意。水分と休憩を確保。')
+ if(w>=6)notes.push('稜線の風に注意。')
+ if(r>=30)notes.push('雨具を確認。濡れた木道は滑りやすくなります。')
+ $('note').textContent=notes.join('')||'天候の急変に備え、最新の予報と帰着時刻を確認。'
+}
+document.oninput=draw
+draw()
+</script></body></html>

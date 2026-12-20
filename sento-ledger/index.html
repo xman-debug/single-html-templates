@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>銭湯の番台帳</title><style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:.04em}
+button,input,select{font:inherit;color:inherit;min-width:44px;min-height:46px;margin:0;touch-action:manipulation}
+button{cursor:pointer;background:none;border:none;padding:0 8px;font-weight:bold}
+button:active{transform:translateY(2px)}button:disabled{opacity:.42}
+.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small,#status{font-size:13px}#status{text-align:center;margin-top:18px}
+svg{display:block;max-width:100%}
+@media(max-width:370px){main{padding-inline:12px}h1{font-size:22px}}
+
+body{background:#f8f3e4;color:#163f53}
+header{background:#164960;color:#fff7df;text-align:center;margin:-25px -20px 16px;padding:27px 0 14px;border-bottom:5px double #fff7df}
+header small{letter-spacing:.3em}
+svg{width:100%;margin:8px auto 0}
+input{background:none;border:none;font-weight:bold;text-align:center}
+section{margin:12px 0 5px;padding:15px 10px;border-block:3px double;text-align:center;background:#ede8d7}
+section div{flex:1}section div+div{border-left:1px solid #9fa99e}
+b{font-size:26px;display:inline-block;min-width:61px;text-align:center}
+section b{display:block;font-size:clamp(20px,6vw,28px);color:#aa3926}
+.line{padding:15px 0;border-bottom:1px solid #94a9ab}
+strong{font-size:19px}
+button{border:1px solid;border-radius:50%;width:46px;font-size:21px}
+.plus{background:#164960;color:white}
+aside{margin:18px auto 0;padding:10px;text-align:center;border:1px dashed;color:#9c3524;font-size:14px}
+@media(max-width:370px){header{margin-inline:-12px}}
+</style></head><body><main><header><small>♨　松 の 湯　♨</small><h1>銭湯の番台帳</h1>
+<svg viewBox="0 0 400 70" aria-hidden="true" fill="#f8eccf"><circle cx="283" cy="29" r="24" fill="#ed8961"/>
+<path d="M0 59L95 48 153 27 177 4H211L240 30 282 49 400 60V63H0Z"/>
+<path fill="#164960" d="M75 59L161 30 177 25 173 38 190 21 195 31 205 19 224 37 222 26 242 39 304 59Z"/>
+<path stroke="#f8eccf" stroke-width="3" d="M21 32H119M52 24H93M260 46H383M0 69H400"/></svg></header>
+<div class="row"><button type="button" class="key" id="prev" aria-label="前日">‹</button><input type="date" aria-label="営業日" id="day"><button type="button" class="key" id="next" aria-label="翌日">›</button></div>
+<section class="row" aria-live="polite"><div>入浴人数<b id="total"></b></div><div>売上（円）<b id="cash"></b></div><div>残りタオル<b id="left"></b></div></section><div class="row line"><div><strong>大人</strong><br><small>550円</small></div><div class="row"><button type="button" class="key" id="am" aria-label="大人を減らす">−</button><b id="a">0</b><button type="button" class="plus" id="ap" aria-label="大人を増やす">＋</button></div></div><div class="row line"><div><strong>子ども</strong><br><small>200円</small></div><div class="row"><button type="button" class="key" id="cm" aria-label="子どもを減らす">−</button><b id="c">0</b><button type="button" class="plus" id="cp" aria-label="子どもを増やす">＋</button></div></div><div class="row line"><div><strong>貸タオル</strong><br><small>無料・全80枚</small></div><div class="row"><button type="button" class="key" id="tm" aria-label="貸タオルを減らす">−</button><b id="t">0</b><button type="button" class="plus" id="tp" aria-label="貸タオルを増やす">＋</button></div></div><aside>番台メモ　｜　濡れたタオルは裏口の青い籠へ</aside><p id="status" role="status">この端末に自動保存</p></main><script>
+"use strict"
+const $=id=>document.getElementById(id)
+// WebParts createStore
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+const fail=()=>{$('status').textContent="保存できません。この画面でのみ記録します"}
+const db=createStore("item1-sento.v1",{},{delay:null,onError:fail})
+const data=db.get()
+function save(){ db.set(data)
+ if(db.flush()) $('status').textContent="端末に保存しました"
+}
+
+function stamp(date){return [date.getFullYear(),date.getMonth()+1,date.getDate()].map(x=>String(x).padStart(2,"0")).join("-")}
+
+const day=$('day')
+day.value=stamp(new Date())
+function draw(){
+ const {a,c,t}=data[day.value]||{a:0,c:0,t:0}
+ $('total').textContent=a+c+'人'
+ $('cash').textContent=(550*a+200*c).toLocaleString('ja-JP')
+ $('left').textContent=80-t+'枚'
+ for(const [k,v] of Object.entries({a,c,t})){
+  $(k).textContent=v
+  $(k+'m').disabled=!v
+  $(k+'p').disabled=v>=(k==='t'?80:999)
+ }
+}
+for(const k of ['a','c','t'])for(const delta of [-1,1]){
+ $(k+(delta===1?'p':'m')).onclick=()=>{
+ const entry=data[day.value] ||= {a:0,c:0,t:0}
+ entry[k]+=delta
+ save()
+ draw()
+ }
+}
+day.onchange=()=>{if(!day.value)day.value=stamp(new Date());draw()}
+$('prev').onclick=()=>{day.stepDown();draw()}
+$('next').onclick=()=>{day.stepUp();draw()}
+draw()
+</script></body></html>

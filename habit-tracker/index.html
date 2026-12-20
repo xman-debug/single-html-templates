@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>習慣ノート</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#edf1fa;--ink:#283452;--muted:#596987;--blue:#5966dc;--up:7px 8px 17px #c9d2e6,-7px -8px 17px white;--down:inset 3px 3px 7px #cbd4e8,inset -3px -3px 7px white}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif}
+main{width:min(960px,90%);margin:clamp(32px,8vh,96px) auto 30px}
+header,h1,h2,.row,form,.streak,time,button,.icon,.check,.brand{display:flex;align-items:center}
+header,h2,.row{justify-content:space-between}
+header{margin-bottom:35px}
+h1,h2{margin:0;letter-spacing:.04em}
+h1{font-size:26px;gap:14px}
+.brand,button,.icon,.check,.streak{justify-content:center}
+.brand{background:var(--blue);width:46px;height:46px;border-radius:15px;color:white;box-shadow:var(--up)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+time,.reset{color:var(--muted);gap:9px;font-size:15px;font-weight:600}
+time svg,.reset svg{width:19px}
+.layout{display:grid;grid-template-columns:40% 1fr;gap:6%;align-items:start}
+.summary{box-shadow:var(--up);border-radius:32px;padding:32px 34px;text-align:center}
+.ring{width:206px;aspect-ratio:1;position:relative;margin:auto;display:grid;place-content:center;box-shadow:var(--up);border-radius:50%}
+.ring svg{position:absolute;width:100%;height:100%;stroke-width:7;stroke:#dce2f2;transform:rotate(-90deg)}
+#arc{stroke:var(--blue);transition:stroke-dasharray .3s}
+strong{font-size:54px;line-height:1.18;letter-spacing:-.04em}
+small{font-size:.5em;margin-left:3px}
+.caption{font-size:14px;color:var(--muted);font-weight:bold}
+.streak{gap:6px;margin:18px auto 26px;font-size:16px;font-weight:bold}
+.streak svg{fill:#f58b4c;stroke:none;width:21px}
+.week{border-top:1px solid #d2daeb;padding-top:22px}
+.week h2{display:block;margin:0;font-size:17px;text-align:left}
+#graph{width:100%;display:block;height:auto;stroke:none;fill:var(--muted);margin-top:9px;font-size:13px;font-weight:600}
+h2{font-size:22px;margin:6px 0 22px}
+#count{font-size:15px;color:#4b58bf;letter-spacing:0}
+button,input{font:inherit;border:none;background:var(--bg);color:inherit;border-radius:17px;min-height:46px}
+button{cursor:pointer;font-weight:bold;touch-action:manipulation}
+:focus-visible{outline:3px solid #4653bb;outline-offset:3px}
+#list{display:grid;gap:18px}
+.row{box-shadow:var(--up);width:100%;min-height:80px;padding:13px 20px;gap:16px;font-size:18px;text-align:left;border-radius:22px}
+.name{flex:1;overflow-wrap:anywhere}
+.icon,.check{flex:none}
+.icon{width:46px;height:46px;border-radius:15px;background:#dce2ff;color:#5361cc}
+.i1{background:#d1eee9;color:#198774}.i2{background:#ffe5d7;color:#c66538}.i3{background:#d7eafa;color:#3280b9}
+.check{border-radius:50%;width:34px;height:34px;box-shadow:var(--down);color:transparent}
+.check svg{width:21px;stroke-width:3}
+[aria-pressed=true] .check,.add{color:white;background:var(--blue);box-shadow:4px 5px 9px #bec8e0,-4px -4px 10px white}
+.row:active,.reset:active{box-shadow:var(--down)}
+form{margin-top:28px;gap:14px}
+input{width:0;flex:1;box-shadow:var(--down);padding:0 18px;min-height:56px}
+input::placeholder{color:#647391}
+.add{gap:5px;min-height:56px;padding:0 22px}
+.add:active{box-shadow:inset 3px 4px 9px #3843a3}
+.add svg{width:20px}
+.reset{margin:12px auto 0;padding:0 14px;font-size:14px}
+#message,#warning{color:#4053a3;font-size:14px;overflow-wrap:anywhere}
+#message:not(:empty),#warning:not(:empty){margin-top:12px}
+#warning,#message.error{color:#a03640}
+@media(max-width:780px){
+main{width:min(90%,510px);margin:25px auto}
+header{margin-bottom:23px}
+h1{font-size:21px;gap:9px}.brand{width:38px;height:38px;border-radius:12px}
+time{font-size:13px;gap:5px}
+.layout{display:block}
+.summary{display:grid;grid-template-columns:38% 1fr;align-items:center;gap:5%;padding:22px 15px;border-radius:24px}
+.ring{width:min(28vw,128px)}strong{font-size:clamp(28px,8vw,40px)}
+.caption{font-size:12px}.streak{margin:10px 0 0;font-size:13px;gap:3px}.streak svg{width:17px;height:20px}
+.week{border:none;padding:0}.week h2{display:block;margin:0;font-size:14px;margin-left:4px}
+h2{margin:26px 2px 15px;font-size:19px}
+#list{gap:14px}.row{padding:10px 16px;min-height:65px;font-size:16px;gap:13px;border-radius:18px}
+.icon{width:40px;height:40px;border-radius:13px}.check{width:31px;height:31px}
+form{margin-top:22px;gap:12px}.add,input{min-height:52px;padding:0 15px}
+}
+@media(max-width:365px){time svg{display:none}h1{font-size:18px}time{font-size:12px}.summary{padding:18px 8px}}
+@media(prefers-reduced-motion:reduce){#arc{transition:none}}
+#confirm{text-align:center;margin-top:14px;font-size:14px}
+#confirm button{display:inline-flex;margin:8px;padding:0 14px;box-shadow:var(--up)}
+#restore{color:#a03640}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><span class="brand"><svg viewBox="0 0 24 24"><path d="M19 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8M8 11l4 4L22 3"/></svg></span>習慣ノート</h1>
+<time><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span id="date"></span></time>
+</header>
+<div class="layout">
+<section class="summary" aria-label="達成状況">
+<div>
+<div class="ring">
+<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="arc" cx="50" cy="50" r="44" pathLength="100"/></svg>
+<strong><span id="rate"></span><small>%</small></strong><span class="caption">今日の達成率</span>
+</div>
+<div class="streak" title="1つ以上達成した連続日数"><svg viewBox="0 0 24 24"><path d="M13 1c1 6-5 7-4 12-2-1-3-3-3-5C-1 18 9 25 12 22c-4-3 0-5 1-8 3 4 4 5 1 8 11-3 6-15-1-21Z"/></svg><span id="streak"></span></div>
+</div>
+<div class="week"><h2>週間の達成率</h2><svg id="graph" role="img"></svg></div>
+</section>
+<section>
+<h2>今日の習慣<span id="count" aria-live="polite"></span></h2>
+<div id="list"></div>
+<form>
+<input type="text" id="habit" aria-label="新しい習慣の名前" placeholder="新しい習慣を入力" maxlength="30" autocomplete="off">
+<button type="submit" class="add"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>追加</button>
+</form>
+<div id="message" role="status"></div><div id="warning" role="alert"></div>
+<button type="button" class="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>リセット</button>
+<div id="confirm" hidden>追加した習慣と記録を消して、見本に戻しますか？<br>
+<button type="button" id="cancel">キャンセル</button>
+<button type="button" id="restore">見本に戻す</button></div>
+</section>
+</div>
+</main>
+<template id="row-template">
+<button type="button" class="row">
+<span class="icon"><svg viewBox="0 0 24 24"><path/></svg></span>
+<span class="name">習慣名</span>
+<span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span>
+</button>
+</template>
+<script>
+'use strict';
+// WebParts — createStore
+  function createStore(key, defaults, { delay = 250, validate = () => true, onError } = {}) {
+    if (typeof key !== "string" || !key) throw new TypeError("A storage key is required");
+
+    function report(error) {
+      if (onError) onError(error);
+    }
+
+    function serialize(value) {
+      const json = JSON.stringify(value);
+      if (json === undefined || !validate(JSON.parse(json))) {
+        throw new TypeError("Invalid storage value");
+      }
+      return json;
+    }
+
+    const initial = serialize(defaults);
+    let current = initial;
+    let dirty = false;
+    let timer;
+    let destroyed = false;
+
+    try {
+      const saved = window.localStorage.getItem(key);
+      if (saved !== null) current = serialize(JSON.parse(saved));
+    } catch (error) {
+      report(error);
+    }
+
+    function get() {
+      return JSON.parse(current);
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      if (!dirty) return true;
+      try {
+        window.localStorage.setItem(key, current);
+        dirty = false;
+        return true;
+      } catch (error) {
+        report(error);
+        return false;
+      }
+    }
+
+    function onVisibility() {
+      if (document.hidden) flush();
+    }
+
+    function set(value) {
+      if (destroyed) throw new Error("Store has been destroyed");
+      current = serialize(value);
+      dirty = true;
+      clearTimeout(timer);
+      if (delay !== null) timer = setTimeout(flush, delay);
+      return get();
+    }
+
+    if (delay !== null) {
+      window.addEventListener("pagehide", flush);
+      document.addEventListener("visibilitychange", onVisibility);
+    }
+    return {
+      get,
+      set,
+      update: change => set(change(get())),
+      reset: () => set(JSON.parse(initial)),
+      flush,
+      destroy() {
+        destroyed = true;
+        window.removeEventListener("pagehide", flush);
+        document.removeEventListener("visibilitychange", onVisibility);
+        return flush();
+      }
+    };
+  }
+
+const $=s=>document.querySelector(s);
+const day=86400000;
+function today(){
+  const d=new Date();
+  return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/day;
+}
+let now=today();
+function sample(){
+  return ['読書','散歩','ストレッチ','水を飲む'].map((name,i)=>({
+    name,start:now-6,done:[2,3,0,4,2,3,2].flatMap((n,j)=>i<n?[now-6+j]:[])
+  }));
+}
+const store=createStore('habit-note-v1',sample(),{
+  delay:null,
+  validate:a=>Array.isArray(a)&&a.length>0&&a.every(h=>h&&typeof h.name==='string'&&h.name.trim()&&Number.isInteger(h.start)&&Array.isArray(h.done)&&h.done.every(Number.isInteger)),
+  onError:()=>$('#warning').textContent='記録を読み込めません。見本を表示しています。'
+});
+let habits=store.get();
+const icons=[
+'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+'M3 12l3-7 4 4 3-1 1 3 6 3q2 1 2 5H4q-2 0-2-2zM3 16h18M12 10l-2 2m5 0-2 2',
+'M10 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 5l5 5h8l5-5m-9 5v5m-6 6 6-6 6 6',
+'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13ZM9 15q0 2 2 3',
+'M12 3v18M3 12h18M6 6l12 12M6 18 18 6'
+];
+function render(){
+  const date=new Date(now*day), days='日月火水木金土';
+  $('#date').textContent=(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日（'+days[date.getUTCDay()]+'）';
+  const active=new Set(habits.flatMap(h=>h.done));
+  let last=active.has(now)?now:now-1, streak=0;
+  while(active.has(last-streak)) streak++;
+  $('#streak').textContent=streak+'日連続';
+  const graph=$('#graph'), mobile=matchMedia('(max-width:780px)').matches;
+  const width=mobile?196:308, step=width/7, bottom=mobile?84:116;
+  graph.setAttribute('viewBox','0 0 '+width+' '+(bottom+28));
+  const bars=document.createDocumentFragment(),labels=[];
+  function shape(tag,attributes){
+    const el=document.createElementNS(graph.namespaceURI,tag);
+    for(const [key,value] of Object.entries(attributes))el.setAttribute(key,value);
+    bars.append(el);
+    return el;
+  }
+  for(let i=0;i<7;i++){
+    const t=now-6+i, group=habits.filter(h=>h.start<=t), n=group.filter(h=>h.done.includes(t)).length;
+    const p=Math.round(100*n/(group.length||1)), x=(i+.5)*step, height=(bottom-5)*p/100;
+    const label=i===6?'今日':days[new Date(t*day).getUTCDay()];
+    labels.push(label+' '+p+'%');
+    const w=mobile?13:20;
+    const base={x:x-w/2,width:w,rx:w/2};
+    shape('rect',{...base,y:5,height:bottom-5,fill:'#dce3f2'});
+    shape('rect',{...base,y:bottom-height,height,fill:i===6?'#5966dc':'#9aa6ed'});
+    shape('text',{x,y:bottom+21,'text-anchor':'middle',fill:i===6?'#4754c0':'#596987'}).textContent=label;
+    if(i===6){
+      $('#rate').textContent=p;
+      $('#arc').setAttribute('stroke-dasharray',p+' 100');
+      $('#arc').style.opacity=n?1:0;
+      $('#count').textContent=n+' / '+group.length+' 完了';
+    }
+  }
+  graph.replaceChildren(bars);
+  graph.setAttribute('aria-label',labels.join('、'));
+  const list=$('#list');
+  list.replaceChildren();
+  habits.forEach((h,i)=>{
+    if(h.start>now)return;
+    const b=$('#row-template').content.firstElementChild.cloneNode(true);
+    b.setAttribute('aria-pressed',h.done.includes(now));
+    b.querySelector('.icon').classList.add('i'+i);
+    b.querySelector('path').setAttribute('d',icons[i]||icons[4]);
+    b.querySelector('.name').textContent=h.name;
+    b.onclick=()=>{
+      now=today();
+      h.done=h.done.includes(now)?h.done.filter(d=>d!==now):[...h.done,now];
+      commit('');
+      list.children[i]?.focus({preventScroll:true});
+    };
+    list.append(b);
+  });
+}
+function commit(text){
+  if(!$('#confirm').hidden)confirming(false);
+  store.set(habits);
+  $('#warning').textContent=store.flush()?'':'保存できません。変更はこの画面でのみ有効です。';
+  $('#message').className='';
+  $('#message').textContent=text;
+  render();
+}
+const input=$('#habit');
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const name=input.value.trim();
+  if(!name||habits.some(h=>h.name===name)){
+    $('#message').className='error';
+    $('#message').textContent=name?'同じ習慣がすでにあります。':'習慣の名前を入力してください。';
+    input.focus();
+    return;
+  }
+  now=today();
+  habits.push({name,start:now,done:[]});
+  input.value='';
+  input.blur();
+  commit('「'+name+'」を追加しました。');
+  $('#message').scrollIntoView({block:'nearest'});
+};
+function confirming(show){
+  $('#confirm').hidden=!show;
+  $('.reset').hidden=show;
+  $(show?'#cancel':'.reset').focus();
+  if(show)$('#confirm').scrollIntoView({block:'nearest'});
+}
+$('.reset').onclick=()=>confirming(true);
+$('#cancel').onclick=()=>confirming(false);
+$('#restore').onclick=()=>{
+  confirming(false);
+  now=today();
+  habits=sample();
+  input.value='';
+  commit('見本に戻しました。');
+};
+function refresh(){if(now!==today()){now=today();render()}}
+document.addEventListener('visibilitychange',refresh);
+setInterval(refresh,30000);
+matchMedia('(max-width:780px)').addEventListener('change',render);
+render();
+</script>
+</body>
+</html>
